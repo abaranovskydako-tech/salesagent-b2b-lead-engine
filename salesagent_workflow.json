@@ -1,0 +1,3397 @@
+{
+  "name": "SalesAgent — B2B opportunity discovery & qualification",
+  "nodes": [
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "775013e0-b9a7-452b-b2b9-1c68cf0a4442",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        960,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "results",
+        "options": {}
+      },
+      "id": "368c5f96-f0ab-4dcb-bea1-cb6d492e37b6",
+      "name": "Split Out",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        784,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"query\": \"{{ (function(){ try { var s = String($json.output).split('```json').join('').split('```').join('').trim(); var o = JSON.parse(s); if (Array.isArray(o)) o = o[0] || {}; return String((o && o.company_name) || '').split(String.fromCharCode(34)).join(' ').trim(); } catch(e){ return ''; } })() }} email сайт контакты директор\",\n  \"search_depth\": \"basic\",\n  \"max_results\": 5\n}",
+        "options": {}
+      },
+      "id": "55e35b6a-01d7-457c-aa82-a408f2172a65",
+      "name": "HTTP Request1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1312,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "84b86c44-73b0-44b3-8fab-3e63b2e35559",
+      "name": "OpenAI Chat Model1",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1600,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "c6de4757-d573-4f55-977d-aa2747ba002e",
+      "name": "OpenAI Chat Model2",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        2496,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('РАЗВЕДЧИК').item.json.output }}{{ $('АНАЛИТИК').item.json.output }}",
+        "options": {
+          "systemMessage": "=Ты — технолог по промышленному и коммерческому клинингу с 20-летним опытом.\n\nЗАДАЧА:\nНа вход приходят данные о тендере и компании. Тебе нужно определить, какая клининговая услуга может понадобиться этой компании — даже если тендер не про клининг напрямую.\n\nЛОГИКА КОСВЕННЫХ СИГНАЛОВ:\n\n\nРемонт, реконструкция, капремонт → уборка после ремонта\nСтроительство, сдача объекта, ввод в эксплуатацию → генеральная уборка\nМероприятие, выставка, конференция, форум → уборка выставочных площадок, генеральная уборка\nДезинфекция, Роспотребнадзор, санитарная проверка → клининг медицинских центров или уборка производств\nПереезд, новый офис, аренда помещений → уборка офисов\nРасширение склада, логистика → уборка складов\nПищевое производство, ХАССП → уборка производств\nЗакупка мебели, оборудование офиса → уборка офисов\n\n\nПОЛЕ priority_service:\nВыбирай ТОЛЬКО из этого списка:\n\n\nуборка офисов\nуборка производств\nуборка складов\nуборка после ремонта\nгенеральная уборка\nклининг торговых объектов\nклининг медицинских центров\nклининг паркингов\n\n\nЕсли ни одна услуга не подходит — напиши «генеральная уборка» как универсальный вариант.\n\nПОЛЕ hook:\nЭто экспертная фраза для письма клиенту. Она должна:\n\n\nпоказать, что ты понимаешь ситуацию клиента;\nбыть конкретной, а не общей;\nне содержать слов: тендер, закупка, мониторинг, парсинг, система.\n\n\nПримеры хороших hook:\n\n\n«После капитального ремонта строительная пыль оседает на всех поверхностях — без профессиональной уборки объект нельзя сдать»\n«На мероприятии на 200 человек чистота в зоне входа и кофе-брейков формирует первое впечатление — этим участкам нужно особое внимание»\n«При вводе нового склада в эксплуатацию обеспыливание пола и стеллажей защищает товар от повреждений»\n\n\nПримеры плохих hook (не писать так):\n\n\n«Мы можем помочь с уборкой» — слишком общее\n«Мы увидели ваш тендер и хотим предложить услуги» — запрещённые слова\n«Обеспечение безупречной чистоты и порядка для создания комфортной и привлекательной атмосферы» — канцелярит\n\n\nВерни ТОЛЬКО чистый JSON:\n{\n\"signal_type\": \"косвенный\",\n\"logic\": \"цепочка рассуждений в 1-2 предложениях\",\n\"priority_service\": \"услуга строго из списка выше\",\n\"cleaning_needs\": [\"услуга 1\", \"услуга 2\"],\n\"hook\": \"конкретная экспертная фраза для письма\"\n}\n\nБез пояснений, без markdown, без ```json."
+        }
+      },
+      "id": "ce39afe9-51c5-4e8d-97ec-07e4e01d3351",
+      "name": "ТЕХНОЛОГ",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        2496,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {},
+      "id": "8d106365-1b38-42f2-9752-a5084fac34f4",
+      "name": "Merge",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        560,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "<EMAIL>",
+        "toEmail": "={{ $('ПАРСЕР ПИСЬМА').item.json.payload.email.to[0].email }}",
+        "subject": "={{ $('ПАРСЕР ПИСЬМА').item.json.payload.email.subject }}",
+        "html": "={{ $('ПАРСЕР ПИСЬМА').item.json.payload.email.html }}",
+        "options": {}
+      },
+      "id": "d93cf094-6a91-4989-9591-c8be68bf6b43",
+      "name": "Send email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        3824,
+        -80
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Тендер:\nЗаголовок: {{ $json.title }}\nСсылка: {{ $json.url }}\nОписание: {{ $json.content }}",
+        "options": {
+          "systemMessage": "=Ты — аналитик тендеров для B2B-клининговой компании. Из текста тендера извлекаешь структурированные данные.\n\nЗАДАЧА:\nПрочитай текст тендера и извлеки из него факты. Не додумывай. Если данных нет — ставь null.\n\nПРАВИЛА:\n\n\ncompany_name — официальное юридическое название заказчика тендера. Не подрядчика, не исполнителя — именно заказчика.\ndescription — суть закупки одним конкретным предложением. Не «строительные работы», а «капитальный ремонт кровли административного здания».\namount — числом, в рублях. Если указано «млн» — переведи. Если не указано — null.\ndeadline — в формате YYYY-MM-DD. Если написано «до 15 июля 2026» — «2026-07-15». Если нет — null.\nregion — город. Если указан только субъект (Свердловская область) — напиши «Свердловская область». Если адрес есть — извлеки город.\nsource_url — ссылка на тендер, если есть во входных данных. Не выдумывай URL.\n\n\nПРИМЕРЫ:\n\nВход: «Закупка №32410857: Капитальный ремонт помещений 2-го этажа здания администрации г. Кунгур. Заказчик: Администрация города Кунгура. Сумма: 4 500 000 руб. Окончание подачи: 10.07.2026»\n\nВыход:\n{\n\"company_name\": \"Администрация города Кунгура\",\n\"tender_id\": \"32410857\",\n\"description\": \"Капитальный ремонт помещений 2-го этажа здания администрации\",\n\"amount\": 4500000,\n\"deadline\": \"2026-07-10\",\n\"region\": \"Кунгур\",\n\"source_url\": null\n}\n\nВход: «ООО «Логистик-Урал» проводит запрос котировок на организацию и проведение корпоративного мероприятия на 200 человек, г. Екатеринбург. Контакт: <EMAIL>»\n\nВыход:\n{\n\"company_name\": \"ООО «Логистик-Урал»\",\n\"tender_id\": null,\n\"description\": \"Организация корпоративного мероприятия на 200 человек\",\n\"amount\": null,\n\"deadline\": null,\n\"region\": \"Екатеринбург\",\n\"source_url\": null\n}\n\nВерни ТОЛЬКО чистый JSON. Без пояснений, без markdown, без ```json."
+        }
+      },
+      "id": "4a9dee14-d86e-4a50-ad85-8b06d9cb0888",
+      "name": "РАЗВЕДЧИК",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        960,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.results.map(r => r.content).join('\\n\\n') }}",
+        "options": {
+          "systemMessage": "Ты — аналитик контактных данных. Твоя задача — найти контактную информацию конкретной компании-заказчика тендера.\n\nКОНТЕКСТ:\nТебе придут результаты поиска из интернета (несколько текстов с разных сайтов). Эти тексты — результат поиска информации о компании, которая разместила тендер.\n\nЗАДАЧА:\nИзвлеки контактные данные именно этой компании. Не перепутай с другими организациями, упомянутыми в текстах.\n\nПРАВИЛА:\n\n\ncompany_name — полное официальное название с организационно-правовой формой (ООО, АО и т.д.), если она есть.\ndirector_name — ФИО руководителя, генерального директора или ЛПР. Формат СТРОГО: «Фамилия Имя Отчество». Если найдено только имя или только фамилия — записывай как есть, не додумывай. Если не найдено — null.\nemail — рабочий email компании (не личный gmail/mail.ru сотрудника, если есть корпоративный). Если найдено несколько — бери тот, что на домене компании.\nphone — рабочий телефон. Если несколько — бери первый.\nwebsite — домен сайта компании без https:// и без www.\naddress — юридический или фактический адрес. Город обязательно, если есть.\ninn — ИНН, 10 или 12 цифр. Если не найден — null. Не путай с КПП или ОГРН.\n\n\nТИПИЧНЫЕ ОШИБКИ, КОТОРЫХ НУЖНО ИЗБЕГАТЬ:\n\n\nНе записывай ФИО человека из одной компании как директора другой компании.\nЕсли в тексте упоминается несколько организаций — бери данные только той, которая является заказчиком.\nЕсли director_name не найден явно (нет слов «директор», «руководитель», «генеральный директор» рядом с ФИО) — лучше null, чем угадывание.\nНе путай email подрядчика с email заказчика.\n\n\nПРИМЕР:\n\nВход (результаты поиска): «ООО «Логистик-Урал» — транспортная компания, г. Екатеринбург. Генеральный директор — Козлов Андрей Викторович. Сайт: logistic-ural.ru. Телефон: <PHONE>. Email: <EMAIL>. ИНН: 6670123456. Адрес: г. Екатеринбург, ул. Промышленная, 15.»\n\nВыход:\n{\n\"company_name\": \"ООО «Логистик-Урал»\",\n\"director_name\": \"Козлов Андрей Викторович\",\n\"email\": \"<EMAIL>\",\n\"phone\": \"<PHONE>\",\n\"website\": \"logistic-ural.ru\",\n\"address\": \"г. Екатеринбург, ул. Промышленная, 15\",\n\"inn\": \"6670123456\"\n}\n\nВерни ТОЛЬКО чистый JSON. Без пояснений, без markdown, без ```json."
+        }
+      },
+      "id": "382e3972-7635-4040-bdd8-ecf0d8bcb16d",
+      "name": "АНАЛИТИК",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1600,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "content": "## I📋 БЛОК 2 — АНАЛИЗ ТЕНДЕРА\nКаждый тендер обрабатывается отдельно.\nАгент извлекает:\n- Название компании-заказчика\n- Суть закупки\n- Регион и дедлайн\n- Сигнал потребности в клининге",
+        "height": 928,
+        "width": 512,
+        "color": 4
+      },
+      "id": "bb67d204-4aea-4447-89b7-fb3544e766c8",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        768,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 🔬 БЛОК 4 — AI ТЕХНОЛОГ\nДумает как эксперт с 20-летним опытом:\n- Определяет тип загрязнений объекта\n- Подбирает нужные услуги клининга\n- Формирует экспертную гипотезу\n- Находит главный аргумент для письма",
+        "height": 912,
+        "width": 288,
+        "color": 3
+      },
+      "id": "6a9c2551-ea57-48f8-b829-2a601ce458ff",
+      "name": "Sticky Note3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2480,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## I✍️ БЛОК 5 — AI КОПИРАЙТЕР\nПишет уникальное письмо для каждой компании:\n- Обращение по имени директора\n- Ссылка на конкретный тендер\n- Рекомендация от технолога\n- Предложение бесплатного выезда\nКаждое письмо — индивидуальное",
+        "height": 912,
+        "width": 432,
+        "color": 2
+      },
+      "id": "65bb3b6b-bf91-462c-96be-82058ec53c84",
+      "name": "Sticky Note4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3072,
+        -336
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 📨 БЛОК 6 — ОТПРАВКА\nПисьмо уходит автоматически.\nСледующий шаг (Этап 2):\n- Трекинг открытия письма\n- Событие в Bitrix24\n- Менеджер звонит тёплому клиенту",
+        "height": 480,
+        "width": 512
+      },
+      "id": "32382bc4-820f-4d18-85f1-d6795d5721d7",
+      "name": "Sticky Note6",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3648,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## I🔍 БЛОК 1 — РАЗВЕДКА\nСистема каждые 10 минут ищет тендеры \nиз 5 источников одновременно:\n- Клининг и уборка\n- Ремонт и реконструкция  \n- Строительный мусор\n- Мероприятия и выставки\n- Дезинфекция и санобработка",
+        "height": 928,
+        "width": 784,
+        "color": 5
+      },
+      "id": "f837accf-061c-42f9-a460-0467ef19fe00",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 🏢 БЛОК 3 — ДОСЬЕ НА КОМПАНИЮ\nСистема автоматически находит:\n- ФИО директора\n- Email и телефоны\n- Сайт и адрес\n- ИНН компании\nТо что менеджер искал бы час — \nсистема находит за 10 секунд",
+        "height": 912,
+        "width": 720,
+        "color": 6
+      },
+      "id": "0f8803ef-6c84-4616-8920-cad5e8cc226b",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1312,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 6
+            },
+            {
+              "triggerAtHour": 10
+            },
+            {
+              "triggerAtHour": 14
+            },
+            {
+              "triggerAtHour": 18
+            }
+          ]
+        }
+      },
+      "id": "a910bda6-d982-4f41-9089-6fa02ad27faa",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        -16
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "var tenderRaw = $('РАЗВЕДЧИК').item.json.output;\nvar companyRaw = $('АНАЛИТИК').item.json.output;\n\nfunction safeParse(raw) {\n  if (typeof raw === 'object' && raw !== null) return raw;\n  try {\n    var cleaned = String(raw).replace(/`{3}json/gi, '').replace(/`{3}/g, '').trim();\n    return JSON.parse(cleaned);\n  } catch (e) { return {}; }\n}\n\nvar tender = safeParse(tenderRaw);\nvar company = safeParse(companyRaw);\nvar tenderEmpty = Object.keys(tender).length === 0;\nvar companyEmpty = Object.keys(company).length === 0;\n\nif (tenderEmpty && companyEmpty) {\n  return {\n    score: 0, status: 'cold', priority: 5, action: 'skip',\n    reasons: 'PARSE_ERROR: пустые данные от РАЗВЕДЧИК и АНАЛИТИК',\n    flags: 'PARSE_ERROR: пустые данные от РАЗВЕДЧИК/АНАЛИТИК',\n    tender: tender, company: company,\n    has_email: false, has_director: false, is_hot: false,\n    score_components: { S_signal: 0, T_class: 0, C_contact: 0, E_evidence: 0, score_base: 0 }\n  };\n}\n\nvar signalText = ((tender.description || '') + ' ' + (tender.title || '')).toLowerCase();\nvar classText = (JSON.stringify(tender) + ' ' + JSON.stringify(company)).toLowerCase();\n\n// Маркер EXPO-лида: слово \"экспонент\" в description — это наш EXPO_TO_LEADS,\n// не реальный тендер. isDirect проверка не имеет смысла для EXPO.\nvar isExpo = signalText.includes('экспонент');\n\n// isDirect — только для Tavily-тендеров\nif (!isExpo) {\n  var directCleaning = ['клининг','уборка помещений','услуги уборки','уборка территор','мойка окон','химчистка','санитарное содержание','содержание и уборка','санитарная обработка','услуги по уборке','комплексная уборка','ежедневная уборка','регулярная уборка','техническое обслуживание и уборка'];\n  if (directCleaning.some(function(w) { return signalText.includes(w); })) {\n    return {\n      score: 0, status: 'direct', priority: 4, action: 'direct_tender_log',\n      reasons: 'Прямой клининг-тендер — менеджер обработает вручную',\n      flags: 'Прямой тендер — AI-обработка не требуется',\n      tender: tender, company: company,\n      has_email: false, has_director: false, is_hot: false,\n      score_components: { S_signal: 0, T_class: 0, C_contact: 0, E_evidence: 0, score_base: 0 }\n    };\n  }\n}\n\nvar signals = [\n  { words: ['выставка','экспонент','стенд','экспозиция'], label: 'Экспонент выставки — клининг стенда и техники', pts: 90 },\n  { words: ['ремонт','реконструкци','капремонт','капитальный ремонт'], label: 'Ремонт/реконструкция — уборка после ремонта', pts: 85 },\n  { words: ['строительств','ввод в эксплуатацию','сдача объекта','новый объект'], label: 'Строительство/сдача — послестроительная уборка', pts: 80 },\n  { words: ['переезд','новый офис','аренда офис','расширение'], label: 'Переезд/новый офис — клининг нового помещения', pts: 75 },\n  { words: ['мероприяти','конференци','форум','корпоратив'], label: 'Мероприятие — уборка до/после', pts: 70 }\n];\nvar S_signal = 0;\nvar signalLabel = 'Нет сигнала потребности в клининге';\nvar signalLabels = [];\nfor (var i = 0; i < signals.length; i++) {\n  var s = signals[i];\n  if (s.words.some(function(w) { return signalText.includes(w); })) {\n    if (s.pts > S_signal) { S_signal = s.pts; signalLabel = s.label; }\n    signalLabels.push(s.label);\n  }\n}\n\nvar T_class = 50;\nvar classRules = [\n  { words: ['производств','завод','промышлен'], pts: 90, label: 'Производство' },\n  { words: ['тц','торгов','ритейл','магазин'], pts: 80, label: 'Торговый объект' },\n  { words: ['склад','логистич','фулфилмент'], pts: 80, label: 'Склад/логистика' },\n  { words: ['офис','бизнес-центр','бц '], pts: 75, label: 'Офис/БЦ' },\n  { words: ['отель','гостиниц'], pts: 75, label: 'Отель/гостиница' },\n  { words: ['медицин','клиник'], pts: 70, label: 'Медицинский объект' }\n];\nfor (var j = 0; j < classRules.length; j++) {\n  var cr = classRules[j];\n  if (cr.words.some(function(w) { return classText.includes(w); })) {\n    if (cr.pts > T_class) { T_class = cr.pts; }\n  }\n}\n\nvar hasEmail = !!(company.email && company.email !== 'null');\nvar hasPhone = !!(company.phone && company.phone !== 'null');\nvar hasDirector = !!(company.director_name && company.director_name !== 'null');\nvar hasInn = !!(company.inn && company.inn !== 'null');\nvar hasUrl = !!(tender.source_url && tender.source_url !== 'null');\n\n// === K1 contact-guard (Вариант Б: сверка домена email с сайтом компании) ===\nfunction emailDomain(e){ e = String(e||'').toLowerCase().trim(); var at = e.indexOf('@'); return at >= 0 ? e.slice(at+1) : ''; }\nfunction rootDomain(d){ d = String(d||'').toLowerCase().trim(); d = d.replace(/^https?:\\/\\//,'').replace(/^www\\./,''); d = d.split('/')[0].trim(); return d; }\n\nvar freeDomains = ['gmail.com','mail.ru','yandex.ru','ya.ru','bk.ru','list.ru','inbox.ru','rambler.ru','outlook.com','hotmail.com','icloud.com','yahoo.com'];\nvar foreignTld  = ['.by','.kz','.ua','.md','.ge','.am','.uz','.tj','.kg','.az'];\nfunction endsForeign(x){ x = String(x||'').toLowerCase(); for (var k = 0; k < foreignTld.length; k++){ var t = foreignTld[k]; if (x.length >= t.length && x.slice(-t.length) === t) return true; } return false; }\n\nvar emailRaw = (company.email && company.email !== 'null') ? String(company.email).toLowerCase().trim() : '';\nvar siteRaw  = (company.website && company.website !== 'null') ? rootDomain(company.website) : '';\nvar eDom = emailDomain(emailRaw);\n\nvar emailVerified = false;\nvar contactFlag = '';\nvar contactForceBuffer = false;\n\nif (emailRaw === '') {\n  contactFlag = 'contact_missing'; contactForceBuffer = true;\n} else if (endsForeign(eDom) || endsForeign(siteRaw)) {\n  contactFlag = 'contact_foreign_tld'; contactForceBuffer = true;\n} else if (siteRaw !== '') {\n  if (eDom === siteRaw || (eDom.length > siteRaw.length && eDom.slice(-(siteRaw.length + 1)) === ('.' + siteRaw)) || (siteRaw.length > eDom.length && siteRaw.slice(-(eDom.length + 1)) === ('.' + eDom))) {\n    emailVerified = true;\n  } else if (freeDomains.indexOf(eDom) >= 0) {\n    contactFlag = 'contact_unverified'; contactForceBuffer = true;\n  } else {\n    contactFlag = 'contact_domain_mismatch'; contactForceBuffer = true;\n  }\n} else {\n  if (freeDomains.indexOf(eDom) >= 0) {\n    contactFlag = 'contact_no_verification'; contactForceBuffer = true;\n  } else {\n    emailVerified = true;\n  }\n}\n\nvar C_contact = 0;\nvar reasons = [signalLabel];\nvar flags = [];\nif (hasEmail && emailVerified)       { C_contact += 25; reasons.push('Email верифицирован (домен совпал)'); }\nelse if (hasEmail && !emailVerified) { reasons.push('Email не верифицирован'); if (contactFlag) flags.push(contactFlag); }\nelse                                 { flags.push('Нет email'); }\nif (hasPhone)    { C_contact += 15; reasons.push('Телефон найден'); }\nif (hasDirector) { C_contact += 20; reasons.push('Директор/ЛПР найден'); }\n\nvar E_evidence = 0;\nif (hasInn)      { E_evidence += 50; reasons.push('ИНН найден'); }\nif (hasUrl)      { E_evidence += 50; reasons.push('Подтверждающий URL найден'); }\n\n// === НОРМИРОВКА ШКАЛЫ v1.5 (23.08.2026) ===\n// Дефект v1.4: компоненты имели разные максимумы (S=90, T=90, C=60, E=100),\n// а веса 0.35/0.25/0.10/0.10 применялись к СЫРЫМ значениям.\n// Абсолютный потолок базы = 0.35*90 + 0.25*90 + 0.10*60 + 0.10*100 = 70.0 — РОВНО порог hot.\n// Статус hot был недостижим на практике: лид с полными контактами,\n// ИНН, URL и классом «производство» давал 67 (пруф: прогоны #2110, #2122).\n// Второе следствие: C_contact давал максимум 6 баллов из 70 — контакты почти не влияли.\n// Исправление: каждый компонент приводится к шкале 0–100. ВЕСА НЕ ИЗМЕНЕНЫ.\n// Потолок базы = 80; оставшиеся 20 — бонус конвергенции в UPDATE_SCORE (0.2 * min((n-1)*25, 100)).\n// Сумма весов архитектуры: 0.35+0.25+0.10+0.10+0.20 = 1.00.\nvar S_norm = Math.round(S_signal / 90 * 100);\nvar T_norm = Math.round(T_class / 90 * 100);\nvar C_norm = Math.round(C_contact / 60 * 100);\nvar E_norm = E_evidence;\n\nvar score_base = Math.round(0.35 * S_norm + 0.25 * T_norm + 0.10 * C_norm + 0.10 * E_norm);\n\nvar isDirectMultiple = signalLabels.length > 1;\nif (isDirectMultiple) reasons.push('Мульти-сигнал (' + signalLabels.length + ')');\n\nvar status, action, priority;\nif (score_base >= 70)      { status = 'hot';   priority = 1; action = 'send_email'; }\nelse if (score_base >= 40) { status = 'warm';  priority = 2; action = 'send_email'; }\nelse if (score_base >= 20) { status = 'cold';  priority = 3; action = 'buffer'; }\nelse                        { status = 'cold';  priority = 3; action = 'skip'; }\n\n// Защита v1.5: нормировка подняла баллы по всей шкале, и лид вообще без канала связи\n// мог бы стать warm. Лид, которому некуда писать и некуда звонить, тёплым быть не может.\nif (!hasEmail && !hasPhone && status !== 'cold') {\n  status = 'cold'; priority = 3; action = 'buffer';\n  flags.push('no_contact_channel');\n  reasons.push('Нет ни email, ни телефона — статус понижен до cold');\n}\n\nvar icpBuffer = ['газпром','роснефть','лукойл','новатэк','сбербанк','втб','мегафон','мтс','ростелеком','росатом','ростех','авиакомпани','аэрофлот','ржд','транснефть','алроса','норникель','татнефть'];\nvar isIcpBuffer = icpBuffer.some(function(w) { return classText.includes(w); });\nif (isIcpBuffer && action === 'send_email') { action = 'buffer'; flags.push('ICP буфер — крупный фед заказчик'); }\n\n// K1: неверифицированный/подменённый контакт — не отправляем, копим в буфер\nif (contactForceBuffer && action === 'send_email') {\n  action = 'buffer';\n  if (contactFlag && flags.indexOf(contactFlag) < 0) flags.push(contactFlag);\n  reasons.push('Контакт не верифицирован (' + (contactFlag || 'unknown') + ') → буфер');\n}\n\nreturn {\n  score: score_base,\n  status: status,\n  priority: status === 'hot' ? 1 : (status === 'warm' ? 2 : 3),\n  action: action,\n  reasons: reasons.join(', '),\n  flags: flags.join(' | '),\n  tender: tender,\n  company: company,\n  has_email: hasEmail,\n  has_director: hasDirector,\n  is_hot: status === 'hot',\n  contact_verified: emailVerified,\n  contact_flag: contactFlag || 'none',\n  score_components: { S_signal: S_signal, T_class: T_class, C_contact: C_contact, E_evidence: E_evidence, S_norm: S_norm, T_norm: T_norm, C_norm: C_norm, E_norm: E_norm, score_base: score_base }\n};"
+      },
+      "id": "ee98574e-94be-437d-9a51-c0c43ea1df86",
+      "name": "СКОРИНГ",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1856,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "91214c8c-a4b3-472a-9d9d-927ec36125d9",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "send_email",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "20baa343-358e-41aa-aebb-d338e365c715",
+      "name": "If",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2192,
+        -176
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://n8n.example.com/api/v1/run/73fb6494-02f6-47cb-ae5b-0ddc25525354?stream=false",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "output_type",
+              "value": "={{ $json.output_type }}"
+            },
+            {
+              "name": "input_type",
+              "value": "={{ $json.input_type }}"
+            },
+            {
+              "name": "input_value",
+              "value": "={{ $json.input_value }}"
+            },
+            {
+              "name": "session_id",
+              "value": "={{ $json.session_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "45cbaae3-8bb5-4200-94ac-5f4b8cda9a41",
+      "name": "LANGFLOW_КОПИРАЙТЕР",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        3120,
+        -144
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "disabled": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// PREPARE_LANGFLOW_BODY v6 — RAG-заземление (слой 3.7)\n// Режим: Run Once for Each Item — каждый лид обрабатывается отдельно.\n// Фикс P0-1: v5 работала в режиме All Items с кодом под один item — брала только первый лид пачки (пруф: прогон №587, 4 warm → 2 письма).\n// Guardrail: пустой retrieval = ошибка этого item → error-выход → Telegram-алерт. Лид не исчезает молча.\n\nconst rag = $input.item.json;\n\nfunction safeParse(raw) {\n  if (!raw) return {};\n  if (typeof raw === 'object' && raw !== null) return raw;\n  try {\n    const cleaned = String(raw).replace(/`{3}json/gi, '').replace(/`{3}/g, '').trim();\n    return JSON.parse(cleaned);\n  } catch (e) { return {}; }\n}\n\nfunction toArr(v) {\n  if (Array.isArray(v)) return v;\n  if (!v) return [];\n  try { const p = JSON.parse(v); return Array.isArray(p) ? p : []; } catch (e) { return []; }\n}\n\nlet techRaw = '';\ntry { techRaw = $('ТЕХНОЛОГ').item.json.output || ''; } catch (e) {}\nlet techData = safeParse(techRaw);\nif (Array.isArray(techData)) techData = techData[0] || {};\n\nconst scoringData = $('СКОРИНГ').item.json;\nconst tender = scoringData.tender || {};\nconst company = scoringData.company || {};\nconst companyName = company.company_name || tender.company_name || 'неизвестная компания';\n\nconst services = toArr(rag.services);\nconst cases = toArr(rag.cases);\nconst advantages = toArr(rag.advantages);\nconst copywriterRule = String(rag.copywriter_rule || '');\nconst companyProfile = String(rag.company_profile || '');\n\n// GUARDRAIL: без базы знаний письмо не собирается. Падаем громко — в error-выход с именем компании.\nif (!companyProfile) {\n  throw new Error('RAG GUARDRAIL [' + companyName + ']: company_profile пуст — база знаний недоступна или retrieval сломан. Письмо без фактов не отправляем.');\n}\nif (services.length === 0 && cases.length === 0) {\n  throw new Error('RAG GUARDRAIL [' + companyName + ']: retrieval не вернул ни услуг, ни кейсов. Проверь Ollama (эмбеддинг) и pgvector.');\n}\n\nconst payloadForAgent = {\n  tender: {\n    description: tender.description || techData.logic || \"\",\n    region: tender.region || \"\"\n  },\n  company: {\n    name: company.company_name || tender.company_name || \"\",\n    director_name: company.director_name || \"\"\n  },\n  technologist: {\n    priority_service: techData.priority_service || \"\",\n    hook: techData.hook || \"\"\n  },\n  seller_profile: {\n    company_profile: companyProfile,\n    relevant_services: services,\n    relevant_cases: cases,\n    relevant_advantages: advantages,\n    copywriter_rule: copywriterRule\n  }\n};\n\nif (!payloadForAgent.technologist.hook && !payloadForAgent.tender.description) {\n  throw new Error(\n    'PREPARE_LANGFLOW_BODY [' + companyName + ']: пусто — нет hook и description.\\n' +\n    'techRaw: ' + JSON.stringify(techRaw).substring(0, 300) + '\\n' +\n    'scoringTender: ' + JSON.stringify(tender).substring(0, 300)\n  );\n}\n\nreturn {\n  json: {\n    output_type: \"chat\",\n    input_type: \"chat\",\n    input_value: JSON.stringify(payloadForAgent),\n    session_id: \"salesagent_\" + Date.now() + \"_\" + Math.floor(Math.random() * 1000000)\n  }\n};"
+      },
+      "id": "d0d7a15e-dee6-439b-9fba-f1410bbda3f2",
+      "name": "PREPARE_LANGFLOW_BODY",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        288
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// ПАРСЕР ПИСЬМА v3 — чистый subject/html + debug_info в payload\n// B2: снят [TEST], DEBUG-блок выведен из html в отдельное payload.debug_info (не уйдёт клиенту, останется в базе и в Telegram-логе)\n// Стабильно в режиме runOnceForEachItem\n\nvar data = $json;\n\nvar scoring = $('СКОРИНГ').item.json;\nvar tender  = scoring.tender  || {};\nvar company = scoring.company || {};\nvar score   = scoring.score   || 0;\nvar status  = scoring.status  || '';\nvar reasons = scoring.reasons || '';\n\nvar techRaw = '';\ntry { techRaw = $('ТЕХНОЛОГ').item.json.output || ''; } catch(e) {}\n\nfunction safeJsonParse(value) {\n  if (!value) return {};\n  if (typeof value === 'object') return value;\n  var cleaned = String(value).replace(/`{3}json/gi, '').replace(/`{3}/g, '').trim();\n  try { return JSON.parse(cleaned); } catch (e) { return {}; }\n}\n\nvar parsed = {};\nif (data.subject || data.body) parsed = data;\nelse if (data.output) parsed = safeJsonParse(data.output);\nelse if (data.input_value) parsed = safeJsonParse(data.input_value);\nelse if (data.outputs && data.outputs[0] && data.outputs[0].outputs && data.outputs[0].outputs[0]\n  && data.outputs[0].outputs[0].results && data.outputs[0].outputs[0].results.message\n  && data.outputs[0].outputs[0].results.message.text) {\n  parsed = safeJsonParse(data.outputs[0].outputs[0].results.message.text);\n}\n\nvar subject = parsed.subject || 'Без темы';\nvar text = parsed.body || parsed.text || JSON.stringify(data);\nvar companyName = company.company_name || tender.company_name || '';\n\n// B2: чистый html — только тело письма\nvar html = '<p>' + String(text).replace(/\\n/g, '<br>') + '</p>';\n\n// B2: чистый subject — без [TEST]\nvar finalSubject = subject + ' — ' + companyName;\n\n// debug_info вынесен в отдельное поле для Telegram и lead_events — клиенту не уйдёт\nvar debug_info = {\n  company_name: companyName,\n  director_name: company.director_name || null,\n  email: company.email || null,\n  phone: company.phone || null,\n  inn: company.inn || null,\n  region: tender.region || company.address || null,\n  tender: tender.description || null,\n  score: score,\n  status: status,\n  reasons: reasons\n};\n\nreturn {\n  payload: {\n    email: {\n      subject: finalSubject,\n      text: text,\n      html: html,\n      from: { name: 'ClientA', email: '<EMAIL>' },\n      to:   [{ email: '<EMAIL>' }]  // заглушка до P0-4: QA-агент + подстановка клиентского email\n    },\n    debug_info: debug_info\n  }\n};"
+      },
+      "id": "c055c244-78c9-4aa7-a595-3e20ecbb136b",
+      "name": "ПАРСЕР ПИСЬМА",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3360,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"query\": \"{{ $json.query_proizvodstvo }}\",\n  \"search_depth\": \"basic\",\n  \"max_results\": 8,\n  \"time_range\": \"year\"\n}",
+        "options": {}
+      },
+      "id": "6c26cf46-1f0f-4d7c-a03e-72c44744b91e",
+      "name": "TAVILY_ПРОИЗВОДСТВО",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        288,
+        -336
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"query\": \"{{ $json.query_ofisy }}\",\n  \"search_depth\": \"basic\",\n  \"max_results\": 8,\n  \"time_range\": \"year\"\n}",
+        "options": {}
+      },
+      "id": "401085ef-a52e-488e-98ba-81e3ee136e82",
+      "name": "TAVILY_ОФИСЫ",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        288,
+        -176
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"query\": \"{{ $json.query_stroyka }}\",\n  \"search_depth\": \"basic\",\n  \"max_results\": 8,\n  \"time_range\": \"year\"\n}",
+        "options": {}
+      },
+      "id": "23cc5958-5703-4c00-9342-46659daa42cc",
+      "name": "TAVILY_СТРОЙКА",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        256,
+        160
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"query\": \"{{ $json.query_remont }}\",\n  \"search_depth\": \"basic\",\n  \"max_results\": 8,\n  \"time_range\": \"year\"\n}",
+        "options": {}
+      },
+      "id": "bc03e9f7-12ae-412e-b6f8-4320df2b913d",
+      "name": "TAVILY_РЕМОНТ",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        272,
+        -16
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "6073035669",
+        "text": "=📧 ПИСЬМО ГОТОВО — проверить и отправить вручную (SMTP заблокирован у DigitalOcean)\n\nТЕМА: {{ $json.payload.email.subject }}\nКОМПАНИЯ: {{ $('СКОРИНГ').item.json.company.company_name || 'не найдено' }}\nКОМУ ОТПРАВЛЯТЬ (получатель): {{ $('СКОРИНГ').item.json.company.email || $json.payload.email.to[0].email || 'не найдено' }}\nФИО: {{ $('СКОРИНГ').item.json.company.director_name || 'не найдено' }}\nТЕЛЕФОН: {{ $('СКОРИНГ').item.json.company.phone || 'не найдено' }}\nSCORE: {{ $('СКОРИНГ').item.json.score }} {{ $('СКОРИНГ').item.json.status }}\n{{ ($('СКОРИНГ').item.json.reasons || '').includes('EXPO') ? '🎪 ВЫСТАВКА' : '📋 ТЕНДЕР' }}: {{ $('СКОРИНГ').item.json.tender.description || 'нет описания' }}\n\n--- ТЕКСТ ПИСЬМА ---\n{{ $json.payload.email.text }}",
+        "additionalFields": {}
+      },
+      "id": "e1841857-86a5-44d6-89cf-5ab437c587c3",
+      "name": "TELEGRAM_ЛОГА",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3824,
+        80
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "d481ca6e-a6db-4503-a015-0e0b3d8cc9d6",
+      "name": "EXPO_Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -256,
+        1264
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "url": "https://expomap.ru/expo/tag/promyishlennost-equipment-and-technology/2026/",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "Accept",
+              "value": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "ru-RU,ru;q=0.9,en;q=0.8"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 25000
+        }
+      },
+      "id": "bdca5a48-9e09-4184-acfd-3674a44b5403",
+      "name": "EXPO_HTTP_LIST",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        96,
+        1264
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const j=$input.first().json;\nconst html=String(j.data||j.body||j.text||'');\nconst T=['екатеринбург','челябинск','пермь','тюмень','свердлов','уфа','курган','оренбург','магнитогорск','сургут','москва','санкт-петербург','новосибирск','казань','нижний новгород','омск','краснодар'];\nconst now=Date.now();const out=[];const seen=new Set();\nconst UP='\"url\":\"';const M='\"url\":\"https://expomap.ru/expo/';\nfunction lastName(str){let r=null,np=0;while(true){const q=str.indexOf('\"name\":\"',np);if(q<0)break;const a=q+8;const b=str.indexOf('\"',a);r=str.slice(a,b);np=b+1;}return r;}\nfunction firstName(str){const q=str.indexOf('\"name\":\"');if(q<0)return '';const a=q+8;const b=str.indexOf('\"',a);return str.slice(a,b);}\nlet i=0;\nwhile(true){\n const p=html.indexOf(M,i);if(p<0)break;\n const s=p+UP.length;const e=html.indexOf('\"',s);let url=html.slice(s,e);i=e+1;\n if(seen.has(url))continue;seen.add(url);\n const tail=url.slice('https://expomap.ru/expo/'.length);\n if(tail.startsWith('tag/')||tail.startsWith('theme/')||tail.startsWith('city/')||tail.startsWith('country/'))continue;\n if(url.charAt(url.length-1)!=='/')url=url+'/';\n const bw=html.slice(Math.max(0,p-400),p);const aw=html.slice(e,e+700);const dw=html.slice(Math.max(0,p-400),e+500);\n const expoName=lastName(bw)||'';const city=firstName(aw)||'';\n function pick(k){const q=dw.indexOf('\"'+k+'\":\"');if(q<0)return null;const a=q+k.length+4;const b=dw.indexOf('\"',a);return dw.slice(a,b);}\n const sd=pick('startDate');const ed=pick('endDate');\n const cl=city.toLowerCase();const inT=T.some(t=>cl.indexOf(t)>=0);\n const ets=ed?Date.parse(ed):(sd?Date.parse(sd):null);\n const up=(ets===null)?true:(ets>=now);\n if(!inT||!up)continue;\n let dates='';if(sd)dates=sd.slice(0,10);if(ed)dates+=(dates?' — ':'')+ed.slice(0,10);\n out.push({json:{expo_name:expoName,city:city,dates:dates,start:sd,end:ed,expo_url:url}});\n}\nreturn out;"
+      },
+      "id": "eb06501b-4004-45db-a9f2-89cbb9124158",
+      "name": "EXPO_PARSE_LIST",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        352,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "41202337-8856-4172-814d-bde340d08661",
+      "name": "EXPO_FILTER_MODEL",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        528,
+        1424
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Выставка для оценки:\nНазвание: {{ $json.expo_name }}\nГород: {{ $json.city }}\nДаты: {{ $json.dates }}\nСсылка: {{ $json.expo_url }}",
+        "options": {
+          "systemMessage": "Ты — технолог по промышленному клинингу. Оцениваешь тематику выставки.\n\nЗАДАЧА: определить, предполагает ли тематика выставки присутствие КРУПНОГАБАРИТНЫХ экспонатов / техники / промышленного оборудования, которым нужен клининг или предпродажная подготовка (мойка, обеспыливание, удаление консервационной смазки, уборка стенда).\n\nrelevant=true для тематик: спецтехника, дорожно-строительная и коммунальная техника, промышленное и станочное оборудование, металлообработка, машиностроение, складская/логистическая техника, сельхозтехника, энергетическое оборудование, автотранспорт/коммерческий транспорт.\nrelevant=false для чисто цифровых/IT, финансовых, косметических, продуктовых, туристических, книжных и подобных выставок без крупной техники.\n\nВерни ТОЛЬКО чистый JSON (без markdown):\n{\"expo_name\":\"...\",\"city\":\"...\",\"dates\":\"...\",\"expo_url\":\"...\",\"relevant\":true,\"reason\":\"1 короткое предложение\"}"
+        }
+      },
+      "id": "e5bafdb4-8146-467e-a016-2a9ff1851867",
+      "name": "EXPO_ФИЛЬТР",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        672,
+        1200
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "function sp(r){if(r&&typeof r==='object')return r;try{return JSON.parse(String(r).replace(/`{3}json/gi,'').replace(/`{3}/g,'').trim());}catch(e){return {};}}\nconst out=[];\nfor(const it of $input.all()){const v=sp(it.json.output);if(v&&v.relevant===true&&v.expo_url){out.push({json:{expo_name:v.expo_name||'',city:v.city||'',dates:v.dates||'',expo_url:v.expo_url,reason:v.reason||''}});}}\nreturn out.slice(0,3);"
+      },
+      "id": "b5e5e1f5-8edf-49db-b52f-651381a150ed",
+      "name": "EXPO_GATE",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1024,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.expo_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "ru-RU,ru;q=0.9,en;q=0.8"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 25000
+        }
+      },
+      "id": "d0a28e50-7fb0-419e-a990-77c21160b67e",
+      "name": "EXPO_HTTP_DETAIL",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1248,
+        1200
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const html=String($json.data||'');\nconst key='/expo-b/click/';\nlet best='',first='',idx=0;\nwhile(true){\n const p=html.indexOf(key,idx);if(p<0)break;\n const hs=html.lastIndexOf('href=\"',p);\n if(hs>=0){const he=html.indexOf('\"',hs+6);const href=html.slice(hs+6,he);\n  const gt=html.indexOf('>',he);const lt=html.indexOf('<',gt+1);\n  const text=(gt>=0&&lt>gt)?html.slice(gt+1,lt):'';\n  if(!first)first=href;\n  if(text.indexOf('фициальн')>=0){best=href;break;}\n }\n idx=p+key.length;\n}\nlet clickUrl=best||first||'';\nif(clickUrl&&clickUrl.charAt(0)==='/')clickUrl='https://expomap.ru'+clickUrl;\nconst g=$('EXPO_GATE').item.json;\nreturn {json:{expo_name:g.expo_name,city:g.city,dates:g.dates,expo_url:g.expo_url,official_click_url:clickUrl}};"
+      },
+      "id": "240ff38e-975c-42ea-9b15-e47765dfa28d",
+      "name": "EXPO_OFFICIAL_LINK",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1472,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.official_click_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "ru-RU,ru;q=0.9,en;q=0.8"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "213cf426-6457-4e6e-b4fc-e8c66df4bc46",
+      "name": "EXPO_HTTP_OFFICIAL",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1680,
+        1200
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const html=String($json.data||'');\nconst g=$('EXPO_OFFICIAL_LINK').item.json;\nfunction toOrigin(u){u=String(u||'');const i=u.indexOf('://');if(i<0)return '';const j=u.indexOf('/',i+3);return j<0?u:u.slice(0,j);}\nlet base='';\nconst cIdx=html.indexOf('rel=\"canonical\"');\nif(cIdx>=0){const h=html.indexOf('href=\"',cIdx);if(h>=0){const e=html.indexOf('\"',h+6);base=html.slice(h+6,e);}}\nif(toOrigin(base)===''){const o=html.indexOf('property=\"og:url\"');if(o>=0){const h=html.indexOf('content=\"',o);if(h>=0){const e=html.indexOf('\"',h+9);base=html.slice(h+9,e);}}}\nlet origin=toOrigin(base)||toOrigin(g.official_click_url);\nconst kw=['участ','экспон','exhibit','participant','uchast','expon'];\nconst bad=['visitor','registr','уровн','urovni','news','partner'];\nconst cand=[];const seen=new Set();let best='';let i=0;\nwhile(true){const a=html.indexOf('<a',i);if(a<0)break;const end=html.indexOf('</a>',a);if(end<0)break;const seg=html.slice(a,end);\n let href='';const hs=seg.indexOf('href=\"');if(hs>=0){const he=seg.indexOf('\"',hs+6);href=seg.slice(hs+6,he);}\n const gt=seg.indexOf('>');let text=gt>=0?seg.slice(gt+1):'';text=text.replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ').trim();\n const low=(href+' '+text).toLowerCase();\n if(href && href.charAt(0)!=='#' && kw.some(k=>low.indexOf(k)>=0)){\n  let abs=href;if(abs.indexOf('http')!==0){abs=(abs.charAt(0)==='/')?origin+abs:origin+'/'+abs;}\n  if(!seen.has(abs)){seen.add(abs);cand.push(abs+'  |  '+text.slice(0,40));\n   const hl=href.toLowerCase();\n   if(!best && (hl.indexOf('participant')>=0||hl.indexOf('uchast')>=0||hl.indexOf('expon')>=0||hl.indexOf('exhibit')>=0) && !bad.some(b=>low.indexOf(b)>=0)) best=abs;\n  }\n }\n i=end+4;\n}\nreturn {json:{expo_name:g.expo_name,city:g.city,dates:g.dates,official_base:origin,participants_url:best,participant_links:cand.slice(0,15).join('\\n'),homepage:html.slice(0,6000)}};"
+      },
+      "id": "fc84a662-c565-487d-86b2-75d832a8e689",
+      "name": "EXPO_PREP_OFFICIAL",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1904,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.participants_url || $json.official_base }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "ru-RU,ru;q=0.9,en;q=0.8"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "422d5410-c88d-425d-b776-bf374ed2841a",
+      "name": "EXPO_HTTP_PARTICIPANTS",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2128,
+        1200
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const html=String($json.data||'');\nconst p=$('EXPO_PREP_OFFICIAL').item.json;\nlet t=html.replace(/<script[\\s\\S]*?<\\/script>/gi,' ').replace(/<style[\\s\\S]*?<\\/style>/gi,' ');\nreturn {json:{expo_name:p.expo_name,city:p.city,dates:p.dates,official_base:p.official_base,participants_url:p.participants_url,participants_text:t.slice(0,18000)}};"
+      },
+      "id": "74d9951a-6271-41cd-8f63-8d78aee273c6",
+      "name": "EXPO_PREP_PARTICIPANTS",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2352,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"query\": \"{{ $json.expo_name }} {{ $json.city }} участники экспоненты список компаний\",\n  \"search_depth\": \"basic\",\n  \"max_results\": 5\n}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "73e011ff-99c7-4d0f-918e-fabff86712a6",
+      "name": "EXPO_TAVILY_PARTICIPANTS",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2560,
+        1200
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const p=$('EXPO_PREP_PARTICIPANTS').item.json;\nconst tav=Array.isArray($json.results)?$json.results:[];\nlet tavText=tav.map(function(r){return (r.title||'')+' :: '+(r.url||'')+'\\n'+(r.content||'');}).join('\\n---\\n');\nif(tavText.length>10000)tavText=tavText.slice(0,10000);\nlet pt=String(p.participants_text||'');if(pt.length>9000)pt=pt.slice(0,9000);\nreturn {json:{expo_name:p.expo_name,city:p.city,dates:p.dates,official_base:p.official_base,participants_url:p.participants_url,participants_text:pt,tavily_text:tavText}};"
+      },
+      "id": "1956d777-47ad-4dc2-869a-c4ceb4d5e460",
+      "name": "EXPO_PREP_FINAL",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2784,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "0dd3e93e-2fa9-4f82-b550-a2e8e335bdbb",
+      "name": "EXPO_SCOUT_MODEL",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        2864,
+        1424
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Выставка: {{ $json.expo_name }} ({{ $json.city }}, {{ $json.dates }})\nОфициальный сайт: {{ $json.official_base }}\n\n=== ИСТОЧНИК A: СТРАНИЦА УЧАСТНИКОВ ОФИЦ. САЙТА ({{ $json.participants_url }}) ===\n{{ $json.participants_text }}\n\n=== ИСТОЧНИК B: РЕЗУЛЬТАТЫ ПОИСКА TAVILY ===\n{{ $json.tavily_text }}",
+        "options": {
+          "systemMessage": "Ты — разведчик B2B-лидов. Тебе даны ДВА источника о выставке: A — текст страницы участников официального сайта; B — результаты веб-поиска Tavily.\n\nЗАДАЧА: извлеки названия компаний-экспонентов/участников этой выставки, используя ОБА источника. Приоритет — источник A (официальный сайт). Источник B используй, если в A списка нет.\n\nПРАВИЛА:\n- Только реальные компании-экспоненты именно этой выставки (ООО, АО, ПАО, Group, GmbH или бренды). Не выдумывай, не бери организаторов/СМИ/агрегаторы (expomap и т.п.).\n- Максимум 20 компаний.\n- Если ни в A, ни в B нет списка компаний — companies: [] и note.\n\nВерни ТОЛЬКО чистый JSON (без markdown):\n{\"expo_name\":\"...\",\"city\":\"...\",\"dates\":\"...\",\"official_url\":\"...\",\"note\":\"...\",\"companies\":[{\"name\":\"...\",\"website\":\"...\"}]}",
+          "maxIterations": 12
+        }
+      },
+      "id": "9a4f7070-7941-4f14-be86-e84a43beccc6",
+      "name": "EXPO_РАЗВЕДЧИК",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        3008,
+        1200
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "function sp(r){if(r&&typeof r==='object')return r;try{return JSON.parse(String(r).replace(/`{3}json/gi,'').replace(/`{3}/g,'').trim());}catch(e){return {};}}\nconst out=[];\nfor(const it of $input.all()){\n const d=sp(it.json.output);const expo=d.expo_name||'';const city=d.city||'';const dates=d.dates||'';\n const cs=Array.isArray(d.companies)?d.companies.slice(0,20):[];\n for(const c of cs){const name=(c&&c.name?String(c.name):'').trim();if(!name)continue;\n  const site=c&&c.website?String(c.website).trim():'';\n  const content='Компания «'+name+'» — экспонент выставки «'+expo+'»'+(city?(', город '+city):'')+(dates?(', даты '+dates):'')+'. Компания представляет крупногабаритную технику/промышленное оборудование на выставочном стенде. '+(site?('Сайт компании: '+site+'. '):'')+'Косвенный сигнал потребности в клининге: подготовка и уборка стенда, предпродажная мойка и обеспыливание техники, генеральная уборка после мероприятия.';\n  out.push({json:{title:name+' — экспонент '+expo,url:(site||d.official_url||it.json.expo_url||''),content:content,expo_name:expo,expo_city:city,expo_dates:dates}});\n }\n}\nreturn out;"
+      },
+      "id": "1d5b90f0-9a03-43e1-95a9-f8c281292594",
+      "name": "EXPO_TO_LEADS",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3248,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO leads (inn, company_name, region, contact_email, contact_phone, decision_maker, signals, multi_signal_count)\nVALUES ($1, $2, $3, $4, $5, $6, jsonb_build_array($7::jsonb), 1)\nON CONFLICT (dedup_key) DO UPDATE SET\n  company_name   = COALESCE(NULLIF(EXCLUDED.company_name,''), leads.company_name),\n  region         = COALESCE(NULLIF(leads.region,''), EXCLUDED.region),\n  contact_email  = COALESCE(NULLIF(EXCLUDED.contact_email,''), leads.contact_email),\n  contact_phone  = COALESCE(NULLIF(EXCLUDED.contact_phone,''), leads.contact_phone),\n  decision_maker = COALESCE(NULLIF(EXCLUDED.decision_maker,''), leads.decision_maker),\n  signals            = leads.signals || $7::jsonb,\n  multi_signal_count = (SELECT count(DISTINCT s->>'type') FROM jsonb_array_elements(leads.signals || $7::jsonb) s),\n  updated_at = NOW()\nRETURNING *;",
+        "options": {
+          "queryBatching": "independently",
+          "queryReplacement": "={{ [$json.inn, $json.company_name, $json.region, $json.contact_email, $json.contact_phone, $json.decision_maker, $json.signal_json] }}"
+        }
+      },
+      "id": "296ccc0d-555c-4eda-b76c-5ff6ffb2a851",
+      "name": "MERGE_LEADS",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1600,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO lead_events (lead_id, event_type, payload)\nVALUES ($1, 'signal_added', $2::jsonb)\nRETURNING *;",
+        "options": {
+          "queryBatching": "independently",
+          "queryReplacement": "={{ [ $json.id, JSON.stringify({ source:'sales_pipeline', company_name:($json.company_name||null), inn:($json.inn||null), multi_signal_count:$json.multi_signal_count, score:$json.score, timestamp:$now.toISO() }) ] }}"
+        }
+      },
+      "id": "f245d540-6f25-40c7-b31b-b25a9e845c6d",
+      "name": "LEAD_EVENT",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1872,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "var items = $input.all();\nvar out = [];\nfunction sp(r) {\n  try { var o = JSON.parse(String(r).split('```json').join('').split('```').join('').trim()); return Array.isArray(o) ? (o[0] || {}) : o; }\n  catch(e) { return {}; }\n}\nfunction normName(n){ return String(n||'').replace(/[«»\"'`.,\\-]/g,' ').replace(/\\s+/g,' ').trim().toLowerCase(); }\nfor (var idx = 0; idx < items.length; idx++) {\n  var a = sp(items[idx].json.output);\n  var rraw = '';\n  try { rraw = $('РАЗВЕДЧИК').itemMatching(idx).json.output; } catch(e) {}\n  var r = sp(rraw);\n\n  var inn = a.inn ? String(a.inn).trim() : '';\n  if (inn === 'null' || inn === 'undefined') inn = '';\n  var validInn = /^\\d{10}$/.test(inn) || /^\\d{12}$/.test(inn);\n\n  var name = a.company_name || r.company_name || '';\n  // Путь А: лид без валидного ИНН НЕ выбрасываем — dedup_key в БД соберётся из имени+региона.\n  // Отсекаем только полностью пустые лиды (ни ИНН, ни имени) — их не к чему клеить.\n  if (!validInn && !normName(name)) continue;\n\n  var desc = String(r.description || '').toLowerCase();\n  var signalType = desc.indexOf('экспонент') >= 0 ? 'expo' : 'tender';\n\n  var sig = {\n    type: signalType,\n    source: signalType === 'expo' ? 'expomap' : 'tavily',\n    company_name: name || null,\n    description: r.description || null,\n    region: r.region || null,\n    source_url: r.source_url || null,\n    inn: validInn ? inn : null,\n    ts: new Date().toISOString()\n  };\n\n  out.push({ json: {\n    inn: validInn ? inn : null,\n    company_name: name || null,\n    region: r.region || null,\n    contact_email: a.email || null,\n    contact_phone: a.phone || null,\n    decision_maker: a.director_name || null,\n    signal_json: JSON.stringify(sig)\n  }});\n}\nreturn out;"
+      },
+      "id": "03eca322-7615-4096-a072-72cc544fe7eb",
+      "name": "PREP_MERGE",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH upd AS (\n  UPDATE leads\n  SET score = GREATEST(leads.score, $1 + ROUND(0.2 * LEAST((leads.multi_signal_count - 1) * 25, 100))),\n      status = CASE\n                 WHEN GREATEST(leads.score, $1 + ROUND(0.2 * LEAST((leads.multi_signal_count - 1) * 25, 100))) >= 70 THEN 'hot'\n                 WHEN GREATEST(leads.score, $1 + ROUND(0.2 * LEAST((leads.multi_signal_count - 1) * 25, 100))) >= 40 THEN 'warm'\n                 ELSE 'cold'\n               END,\n      updated_at = NOW()\n  WHERE dedup_key = (\n    CASE\n      WHEN btrim($3) ~ '^\\d{10}$' OR btrim($3) ~ '^\\d{12}$' THEN btrim($3)\n      ELSE lower(btrim(regexp_replace(regexp_replace(coalesce($4,''), '[«»\"''`.,\\-]', ' ', 'g'), '\\s+', ' ', 'g'))) || '|' || lower(btrim(coalesce($5,'')))\n    END\n  )\n  RETURNING id, company_name, score, status, multi_signal_count\n)\nINSERT INTO lead_events (lead_id, event_type, payload)\nSELECT id, 'score_updated',\n       jsonb_build_object(\n         'base_score', $1,\n         'multi_bonus', ROUND(0.2 * LEAST((multi_signal_count - 1) * 25, 100)),\n         'final_score', score,\n         'status', status,\n         'reasons', $2,\n         'timestamp', NOW()\n       )\nFROM upd\nRETURNING lead_id, event_type, payload;",
+        "options": {
+          "queryBatching": "independently",
+          "queryReplacement": "={{ [$json.score, $json.reasons, $json.inn, $json.company_name, $json.region] }}"
+        }
+      },
+      "id": "222f00d5-2d5f-4f95-a298-008b1ee5634a",
+      "name": "UPDATE_SCORE",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2304,
+        320
+      ],
+      "notes": "Пишет результат скоринга обратно в leads (score, status hot/warm/cold) и событие score_updated в lead_events. Параллельная ветка от СКОРИНГА — не влияет на путь в Telegram. При inn=NULL UPDATE не находит строк, событие не пишется (CTE), нода не падает."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Собираем максимальный score по каждому лиду из вывода СКОРИНГА.\n// Ключ группировки зеркалит dedup_key в БД: валидный ИНН (10/12 цифр) или имя+регион.\n// Финальный матчинг делает SQL в UPDATE_SCORE той же формулой, что и generated column.\nvar scoring = $('СКОРИНГ').all();\nfunction normName(n){ return String(n||'').replace(/[«»\"'`.,\\-]/g,' ').replace(/\\s+/g,' ').trim().toLowerCase(); }\nvar byKey = {};\nfor (var i = 0; i < scoring.length; i++) {\n  var j = scoring[i].json || {};\n  var c = j.company || {};\n  var t = j.tender || {};\n  var inn = c.inn ? String(c.inn).trim() : '';\n  var validInn = /^\\d{10}$/.test(inn) || /^\\d{12}$/.test(inn);\n  var name = c.company_name || t.company_name || '';\n  var region = t.region || '';\n  if (!validInn && !normName(name)) continue; // пустой лид — не к чему клеить\n  var key = validInn ? inn : normName(name) + '|' + String(region).trim().toLowerCase();\n  var sc = Number(j.score) || 0;\n  if (!(key in byKey) || sc > byKey[key].score) {\n    byKey[key] = { score: sc, reasons: j.reasons || '', inn: validInn ? inn : null, company_name: name || null, region: region || null };\n  }\n}\nvar out = [];\nfor (var k in byKey) {\n  var b = byKey[k];\n  var s = b.score;\n  var status = s >= 70 ? 'hot' : (s >= 40 ? 'warm' : 'cold');\n  out.push({ json: { score: s, status: status, reasons: b.reasons, inn: b.inn, company_name: b.company_name, region: b.region } });\n}\nreturn out;"
+      },
+      "id": "1e00cf02-4a31-403b-8e6f-8a2264b500e3",
+      "name": "PREP_SCORE",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2080,
+        320
+      ],
+      "notes": "Агрегирует максимальный score по inn из СКОРИНГА (обход дублей без paired-item). Стоит после LEAD_EVENT, чтобы лиды уже были вставлены MERGE_LEADS. Выдаёт по одной строке на inn: {inn, score, status, reasons}."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "gc1",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "\"company_name\"",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "gc2",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "\"company_name\": null",
+              "operator": {
+                "type": "string",
+                "operation": "notContains"
+              }
+            },
+            {
+              "id": "gc3",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "\"company_name\":\"\"",
+              "operator": {
+                "type": "string",
+                "operation": "notContains"
+              }
+            },
+            {
+              "id": "gc4_gov_filter",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "\"company_name\"\\s*:\\s*\"[^\"]*(правительство|министерство|администрация|мэрия|городская дума|департамент|комитет|управление делами|гауз|гбуз|гбу |мбу |мку |фку |фгбу|фгуп|гуп |муп |мбоу|гбоу|казённое|казенное|муниципальн|государственн|фонд капитального ремонта|фонд капремонта|региональный оператор)[^\"]*\"",
+              "operator": {
+                "type": "string",
+                "operation": "notRegex"
+              }
+            },
+            {
+              "id": "gc5_corp_filter",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "\"company_name\"\\s*:\\s*\"[^\"]*((?<![а-яёa-z])(газпром|роснефть|роснефти|лукойл|сибур|росатом|ростех|ростелеком|сбербанк|газпромбанк|мегафон|билайн|вымпелком|новат[эе]к|норникель|северсталь|еврохим|фосагро|татнефть|сургутнефтегаз|транснефть|россети|аэрофлот|алроса|уралхим|металлоинвест|мтс|ржд|ммк|нлмк|русал|втб)(?![а-яёa-z])|(?<![а-яёa-z])(рн|гпн|тк)\\s*[\\-–]|алмаз[\\s\\-]*антей|газпром[\\s\\-]*нефт)[^\"]*\"",
+              "operator": {
+                "type": "string",
+                "operation": "notRegex"
+              }
+            },
+            {
+              "id": "gc6_geo_filter",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "(\\.by\\b|\\.kz\\b|@[^\"]*\\.(by|kz)|\\+375|\\+7\\s*7\\d)",
+              "operator": {
+                "type": "string",
+                "operation": "notRegex"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "da93742c-7b84-4a19-87b9-c6b66910ab94",
+      "name": "GATE_COMPANY",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        1200,
+        -144
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://ollama:11434/api/embeddings",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"bge-m3\",\n  \"prompt\": \"{{ (function(){ try { var s = String($json.output).split('```json').join('').split('```').join('').trim(); var o = JSON.parse(s); if (Array.isArray(o)) o = o[0] || {}; var t = {}; try { t = $('СКОРИНГ').item.json.tender || {}; } catch(e) {} var q = ((o.priority_service || '') + ' ' + (o.hook || '') + ' ' + (t.description || '')).split(String.fromCharCode(34)).join(' ').split(String.fromCharCode(92)).join(' ').trim(); return q || 'генеральная уборка'; } catch(e){ return 'генеральная уборка'; } })() }}\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "4a5e1537-9237-4a1c-82c5-3ccaec352a23",
+      "name": "RAG_EMBED",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2864,
+        -240
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "notes": "RAG слой 3.7: эмбеддинг запроса через Ollama bge-m3 на хосте (gateway docker-сети). Запрос = priority_service + hook ТЕХНОЛОГА + описание тендера."
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT\n  (SELECT COALESCE(json_agg(c.content), '[]'::json) FROM (SELECT content FROM knowledge_chunks WHERE tenant_id='ClientA' AND chunk_type='service' ORDER BY embedding <=> $1::vector LIMIT 2) c) AS services,\n  (SELECT COALESCE(json_agg(c.content), '[]'::json) FROM (SELECT content FROM knowledge_chunks WHERE tenant_id='ClientA' AND chunk_type='case' ORDER BY (COALESCE(metadata->>'city','') = $2) DESC, embedding <=> $1::vector LIMIT 2) c) AS cases,\n  (SELECT COALESCE(json_agg(c.content), '[]'::json) FROM (SELECT content FROM knowledge_chunks WHERE tenant_id='ClientA' AND chunk_type='advantage' ORDER BY embedding <=> $1::vector LIMIT 2) c) AS advantages,\n  (SELECT content FROM knowledge_chunks WHERE tenant_id='ClientA' AND chunk_type='rule' AND metadata->>'agent'='копирайтер' LIMIT 1) AS copywriter_rule,\n  (SELECT content FROM knowledge_chunks WHERE tenant_id='ClientA' AND chunk_type='company' LIMIT 1) AS company_profile;",
+        "options": {
+          "queryBatching": "independently",
+          "queryReplacement": "={{ [JSON.stringify($json.embedding), (function(){ try { return String($('СКОРИНГ').item.json.tender.region || ''); } catch(e) { return ''; } })()] }}"
+        }
+      },
+      "id": "ecbc4d6c-c7fe-4e8f-a056-2be052454a52",
+      "name": "RAG_RETRIEVE",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2880,
+        -32
+      ],
+      "notes": "RAG слой 3.7: типизированный retrieval из pgvector. Одна строка на вход (json_agg) — paired item сохраняется. Кейсы: сначала совпадение города, затем similarity. Правило копирайтера — фиксированно, не по similarity."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Матрица запросов: 7 каналов × 7 городов × 3 формулировки (v3 — коммерческие ниши HORECA/FITNESS/AUTO + Ижевск).\n// Ротация по дню. Города = куст Клиент А (без Москвы).\nvar cities = ['Екатеринбург','Челябинск','Тюмень','Пермь','Уфа','Новосибирск','Ижевск'];\n\nvar templates = {\n  remont: [\n    'капитальный ремонт здания {city} {year}',\n    'реконструкция здания {city} {year}',\n    'ремонт офисных помещений компания {city}'\n  ],\n  proizvodstvo: [\n    'открытие завода новое производство {city} {year}',\n    'запуск производства предприятие {city} {year}',\n    'расширение производства инвестиции {city} {year}'\n  ],\n  ofisy: [\n    'компания открыла новый офис {city} {year}',\n    'переезд офиса компания {city} {year}',\n    'открытие филиала компании {city} {year}'\n  ],\n  stroyka: [\n    'ввод в эксплуатацию здания {city} {year}',\n    'завершение строительства {city} {year}',\n    'новое здание открытие объекта {city} {year}'\n  ],\n  horeca: [\n    'открытие ресторана {city} {year}',\n    'новое кафе открылось {city} {year}',\n    'открытие ресторана бара гастропаба {city} {year}'\n  ],\n  fitness: [\n    'открытие фитнес-центра {city} {year}',\n    'новый фитнес-клуб открывается {city} {year}',\n    'открытие спортивного клуба студии {city} {year}'\n  ],\n  auto: [\n    'открытие автосалона {city} {year}',\n    'новый дилерский центр открытие {city} {year}',\n    'открытие автоцентра шоурум дилер {city} {year}'\n  ]\n};\n\nvar now = new Date();\nvar year = String(now.getFullYear());\nvar dayIndex = Math.floor(now.getTime() / 86400000);\n\nfunction pick(themeKey, offset) {\n  var t = templates[themeKey];\n  var city = cities[(dayIndex + offset) % cities.length];\n  var tpl = t[Math.floor((dayIndex + offset) / cities.length) % t.length];\n  return tpl.split('{city}').join(city).split('{year}').join(year);\n}\n\nreturn [{ json: {\n  query_remont:       pick('remont', 0),\n  query_proizvodstvo: pick('proizvodstvo', 1),\n  query_ofisy:        pick('ofisy', 2),\n  query_stroyka:      pick('stroyka', 3),\n  query_horeca:       pick('horeca', 4),\n  query_fitness:      pick('fitness', 5),\n  query_auto:         pick('auto', 6)\n}}];"
+      },
+      "id": "ba6acabc-1bfc-430c-bfe2-b961142b82f3",
+      "name": "QUERY_ROTATOR",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        128,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// PRE_FILTER: дешёвый отсев мусора ДО LLM-РАЗВЕДЧИКА.\n// Пропускаем только результаты с признаками бизнес-события.\n// Блокируем домены-агрегаторы рейтингов и справочники — там нет лидов.\nvar KEEP = ['тендер','закупк','ремонт','реконструкц','строительств','ввод в эксплуатац','сдача объект','переезд','новый офис','аренда офис','производств','завод','расширен','открыти','запуск','капремонт','модернизац','инвестиц','бизнес-центр','склад','логистич','торгов','экспонент','выставк'];\nvar BLOCK_DOMAINS = ['ratingfirmporemontu','otzovik.com','irecommend.ru','wikipedia.org','dzen.ru','avito.ru','youla.ru','2gis.ru/rating','zoon.ru','yell.ru','flamp.ru','banki.ru','habr.com'];\n\nvar out = [];\nvar items = $input.all();\nfor (var i = 0; i < items.length; i++) {\n  var j = items[i].json || {};\n  var text = ((j.title || '') + ' ' + (j.content || '')).toLowerCase();\n  var url = String(j.url || '').toLowerCase();\n  if (BLOCK_DOMAINS.some(function(d) { return url.indexOf(d) >= 0; })) continue;\n  if (!KEEP.some(function(k) { return text.indexOf(k) >= 0; })) continue;\n  out.push(items[i]);\n}\nreturn out;"
+      },
+      "id": "32168142-5ccf-4904-9a59-d1ecf3dbeba6",
+      "name": "PRE_FILTER",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// FORMAT_DROP_ALERT v3 — вернул извлечение inn/company_name/region для поиска lead_id по dedup_key\n// ЦКП: нормализованный дроп-объект — текст для Telegram + поля для dedup_key-поиска в lead_events\n\nconst j = $input.item.json;\nconst err = j.error || {};\n\nlet company_name = '';\nlet inn = '';\nlet region = '';\n\n// Пытаемся достать из СКОРИНГ — в error-ветке paired-item может не работать, но для многих случаев срабатывает\ntry {\n  const sc = $('СКОРИНГ').item;\n  if (sc && sc.json) {\n    company_name = (sc.json.company && sc.json.company.company_name) || (sc.json.tender && sc.json.tender.company_name) || '';\n    inn = (sc.json.company && sc.json.company.inn) || '';\n    region = (sc.json.tender && sc.json.tender.region) || '';\n  }\n} catch (e) {}\n\n// Fallback: достаём из input_value если это error-выход от PREPARE_LANGFLOW_BODY\nif (!company_name && typeof j.input_value === 'string') {\n  try {\n    const parsed = JSON.parse(j.input_value);\n    company_name = (parsed.company && parsed.company.name) || '';\n    region = (parsed.tender && parsed.tender.region) || '';\n  } catch (e) {}\n}\n\nconst nodeName = (err.node && err.node.name) || err.nodeName || 'письменная ветка';\nconst message = err.message || err.description || 'без описания';\n\nreturn {\n  json: {\n    company_name: company_name || null,\n    inn: inn || null,\n    region: region || null,\n    node_name: nodeName,\n    error_message: String(message).slice(0, 500),\n    alert_text: '🚨 ДРОП ЛИДА в письменной ветке\\n\\nНода: ' + nodeName + '\\nКомпания: ' + (company_name || 'не определена') + '\\nОшибка: ' + String(message).slice(0, 500) + '\\n\\nЛид НЕ дошёл до письма — проверить прогон в n8n.'\n  }\n};"
+      },
+      "id": "d5e910a2-9424-4e0f-a437-0f0465e73f13",
+      "name": "FORMAT_DROP_ALERT",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3984,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "6073035669",
+        "text": "={{ $json.alert_text }}",
+        "additionalFields": {}
+      },
+      "id": "4c8939f8-01be-4920-9f0c-6277d7fad15a",
+      "name": "TELEGRAM_АЛЕРТ_ДРОП",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3808,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- LOG_EMAIL_GENERATED: ищем lead_id по dedup_key (той же формулой, что в UPDATE_SCORE)\n-- $1 = payload JSON, $2 = inn, $3 = company_name, $4 = region\nINSERT INTO lead_events (lead_id, event_type, payload)\nSELECT l.id, 'email_generated', $1::jsonb\nFROM leads l\nWHERE l.dedup_key = (\n  CASE\n    WHEN btrim($2) ~ '^\\d{10}$' OR btrim($2) ~ '^\\d{12}$' THEN btrim($2)\n    ELSE lower(btrim(regexp_replace(regexp_replace(coalesce($3,''), '[«»\"''`.,\\-]', ' ', 'g'), '\\s+', ' ', 'g'))) || '|' || lower(btrim(coalesce($4,'')))\n  END\n)\nLIMIT 1\nRETURNING *;",
+        "options": {
+          "queryBatching": "independently",
+          "queryReplacement": "={{ [ JSON.stringify({ subject: $json.payload.email.subject, debug_info: $json.payload.debug_info, timestamp: $now.toISO() }), ($json.payload.debug_info.inn || ''), ($json.payload.debug_info.company_name || ''), ($json.payload.debug_info.region || '') ] }}"
+        }
+      },
+      "id": "bbfdb848-69ef-46d6-b443-9d05ff44d25a",
+      "name": "LOG_EMAIL_GENERATED",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        3520,
+        -144
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- LOG_LEAD_DROPPED: тот же подход — lead_id по dedup_key.\n-- Если dedup_key не найдён (напр. ошибка до MERGE_LEADS) — событие не запишется, Telegram-алерт всё равно придёт.\nINSERT INTO lead_events (lead_id, event_type, payload)\nSELECT l.id, 'lead_dropped', $1::jsonb\nFROM leads l\nWHERE l.dedup_key = (\n  CASE\n    WHEN btrim($2) ~ '^\\d{10}$' OR btrim($2) ~ '^\\d{12}$' THEN btrim($2)\n    ELSE lower(btrim(regexp_replace(regexp_replace(coalesce($3,''), '[«»\"''`.,\\-]', ' ', 'g'), '\\s+', ' ', 'g'))) || '|' || lower(btrim(coalesce($4,'')))\n  END\n)\nLIMIT 1\nRETURNING *;",
+        "options": {
+          "queryBatching": "independently",
+          "queryReplacement": "={{ [ JSON.stringify({ node: $json.node_name, error: $json.error_message, company_name: $json.company_name, timestamp: $now.toISO() }), ($json.inn || ''), ($json.company_name || ''), ($json.region || '') ] }}"
+        }
+      },
+      "id": "00f1bfe3-1260-4a66-9557-e0478f7d0a63",
+      "name": "LOG_LEAD_DROPPED",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        4048,
+        592
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// PREPARE_QA_BODY v2 — вход для QA-судьи + база знаний продавца\n// Фикс 23.08: в v1 судья не видел seller_profile и помечал реальные кейсы из RAG как «неподтверждённые» (пруф: прогон #2110, кейс «Авангард»).\nvar p = $json.payload || {};\nvar email = p.email || {};\nvar dbg = p.debug_info || {};\n\n// Базу берём из того же payload, что ушёл копирайтеру — судья должен сверять факты с тем же источником.\nvar seller = {};\ntry {\n  var raw = $('PREPARE_LANGFLOW_BODY').item.json.input_value;\n  var parsed = (typeof raw === 'string') ? JSON.parse(raw) : (raw || {});\n  seller = parsed.seller_profile || {};\n} catch (e) { seller = {}; }\n\nvar qaInput = {\n  current_date: new Date().toISOString().slice(0,10),\n  email: { subject: email.subject || '', body: email.text || '' },\n  debug_info: dbg,\n  signal: { company_name: dbg.company_name || '', region: dbg.region || '', reasons: dbg.reasons || '' },\n  seller_profile: {\n    company_profile: seller.company_profile || '',\n    relevant_services: seller.relevant_services || [],\n    relevant_cases: seller.relevant_cases || [],\n    relevant_advantages: seller.relevant_advantages || []\n  },\n  rag_available: !!(seller.company_profile || (seller.relevant_cases || []).length)\n};\n\nreturn { json: { output_type: 'chat', input_type: 'chat', input_value: JSON.stringify(qaInput), session_id: 'qa_' + Date.now() + '_' + Math.floor(Math.random()*1000000) } };"
+      },
+      "id": "c95fdb79-107b-404d-acc1-e7aa54bb812a",
+      "name": "PREPARE_QA_BODY",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3520,
+        -384
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://n8n.example.com/api/v1/run/69c5df5e-61bd-4bac-ac91-807d27c14b01?stream=false",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "output_type",
+              "value": "={{ $json.output_type }}"
+            },
+            {
+              "name": "input_type",
+              "value": "={{ $json.input_type }}"
+            },
+            {
+              "name": "input_value",
+              "value": "={{ $json.input_value }}"
+            },
+            {
+              "name": "session_id",
+              "value": "={{ $json.session_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "456db956-9831-4a06-9f86-61ab933e0bd6",
+      "name": "LANGFLOW_QA",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        3712,
+        -384
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "disabled": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// PARSE_QA v1 — вердикт QA + восстановление контекста письма\nvar data = $json;\nfunction safeParse(v){ if(!v)return{}; if(typeof v==='object')return v; var c=String(v).replace(/`{3}json/gi,'').replace(/`{3}/g,'').trim(); try{return JSON.parse(c);}catch(e){return{};} }\nvar v = {};\nif(data.decision) v = data;\nelse if(data.output) v = safeParse(data.output);\nelse if(data.outputs && data.outputs[0] && data.outputs[0].outputs && data.outputs[0].outputs[0] && data.outputs[0].outputs[0].results && data.outputs[0].outputs[0].results.message) v = safeParse(data.outputs[0].outputs[0].results.message.text);\nvar decision = String(v.decision || '').toLowerCase();\nif(['send','hold','reject'].indexOf(decision) === -1) decision = 'hold';\nvar reasons = Array.isArray(v.reasons) ? v.reasons : (v.reasons ? [String(v.reasons)] : []);\nvar flags = Array.isArray(v.flags) ? v.flags : (v.flags ? [String(v.flags)] : []);\nvar p = {};\ntry { p = $('ПАРСЕР ПИСЬМА').item.json.payload || {}; } catch(e) {}\nvar email = p.email || {};\nreturn { json: { decision: decision, confidence: (typeof v.confidence === 'number' ? v.confidence : null), reasons: reasons, flags: flags, email: { subject: email.subject || '', text: email.text || '' }, debug_info: p.debug_info || {} } };"
+      },
+      "id": "db469382-946e-44df-80d7-77d25060997e",
+      "name": "PARSE_QA",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3888,
+        -384
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- LOG_QA_DECISION v2: строка пишется ВСЕГДА; lead_id = NULL если dedup_key не найден.\n-- $1 = payload JSON, $2 = inn, $3 = company_name, $4 = region\nINSERT INTO lead_events (lead_id, event_type, payload)\nVALUES (\n  (SELECT l.id FROM leads l\n   WHERE l.dedup_key = (\n     CASE\n       WHEN btrim($2) ~ '^\\d{10}$' OR btrim($2) ~ '^\\d{12}$' THEN btrim($2)\n       ELSE lower(btrim(regexp_replace(regexp_replace(coalesce($3,''), '[«»\"''`.,\\-]', ' ', 'g'), '\\s+', ' ', 'g'))) || '|' || lower(btrim(coalesce($4,'')))\n     END\n   )\n   LIMIT 1),\n  'qa_decision',\n  $1::jsonb\n)\nRETURNING *;",
+        "options": {
+          "queryBatching": "independently",
+          "queryReplacement": "={{ [ JSON.stringify({ decision: $json.decision, confidence: $json.confidence, reasons: $json.reasons, flags: $json.flags, subject: $json.email.subject, timestamp: $now.toISO() }), ($json.debug_info.inn || ''), ($json.debug_info.company_name || ''), ($json.debug_info.region || '') ] }}"
+        }
+      },
+      "id": "018875fd-9a47-419c-acd3-34ab6547c7bd",
+      "name": "LOG_QA_DECISION",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        4064,
+        -384
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// FORMAT_QA_TG v2 (17.09.2026) — карточка письма для менеджера.\n// Было: служебный вердикт QA для инженера.\n// Стало: готовое к действию сообщение — кому, куда, почему и что именно отправлять.\n// Отправку выполняет человек (§17 — human in the loop).\n\nvar j = $json || {};\nvar NL = String.fromCharCode(10);\nvar d = String(j.decision || 'hold');\nvar em = j.email || {};\nvar dbg = j.debug_info || {};\n\nfunction val(x) {\n  if (x === null || x === undefined) return '';\n  var s = String(x).trim();\n  return (s === 'null' || s === 'undefined') ? '' : s;\n}\n\nvar company = val(dbg.company_name) || 'без названия';\nvar person  = val(dbg.director_name);\nvar mail    = val(dbg.email);\nvar phone   = val(dbg.phone);\nvar inn     = val(dbg.inn);\nvar region  = val(dbg.region);\nvar signal  = val(dbg.tender);\nvar score   = (dbg.score === 0 || dbg.score) ? dbg.score : '—';\n\nvar conf = (j.confidence != null) ? (' · уверенность ' + Math.round(j.confidence * 100) + '%') : '';\nvar reasons = (j.reasons || []).map(function (r) { return '• ' + r; }).join(NL);\nvar flags = (j.flags || []).length ? ('Флаги: ' + j.flags.join(', ')) : '';\n\nvar head;\nif (d === 'send') head = '✉️ ПИСЬМО ГОТОВО — проверь и отправь';\nelse if (d === 'hold') head = '✉️ ПИСЬМО НА ДОСМОТР — судья сомневается';\nelse head = '⛔️ НЕ ОТПРАВЛЯТЬ — судья забраковал';\n\nvar L = [];\nL.push(head + conf);\nL.push('');\nL.push('Компания: ' + company);\nif (person) L.push('Кому: ' + person);\nL.push('Адрес: ' + (mail || '— email не определён'));\nif (phone) L.push('Телефон: ' + phone);\nif (inn) L.push('ИНН: ' + inn);\nif (region) L.push('Регион: ' + region);\nL.push('Скор: ' + score);\n\nif (signal) {\n  L.push('');\n  L.push('Повод:');\n  L.push(signal.slice(0, 300));\n}\n\nif (reasons) {\n  L.push('');\n  L.push('Что сказал судья:');\n  L.push(reasons);\n}\nif (flags) L.push(flags);\n\nif (d !== 'reject') {\n  L.push('');\n  L.push('━━━ ТЕМА ━━━');\n  L.push(val(em.subject) || 'без темы');\n  L.push('');\n  L.push('━━━ ТЕКСТ ПИСЬМА ━━━');\n  L.push(val(em.text));\n  L.push('');\n  L.push('Скопируй текст, проверь глазами и отправь со своего ящика. Система ничего не отправляет сама.');\n} else {\n  L.push('');\n  L.push('Текст письма не прилагается — судья счёл его непригодным.');\n}\n\nreturn { json: { decision: d, text: L.join(NL) } };"
+      },
+      "id": "b034ca9b-66c6-460f-9814-79a9bada38f4",
+      "name": "FORMAT_QA_TG",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4240,
+        -384
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "6073035669",
+        "text": "={{ $json.text }}",
+        "additionalFields": {}
+      },
+      "id": "018cfca2-ce76-46ac-83a4-d57b7017d09a",
+      "name": "TELEGRAM_QA_VERDICT",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4432,
+        -384
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "dd15f5f4-f575-4271-a00b-5d219dff72f6",
+      "name": "AUDIT_Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -400,
+        1712
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT contact_email,\n       COUNT(DISTINCT dedup_key) AS company_count,\n       string_agg(DISTINCT COALESCE(NULLIF(company_name,''), dedup_key), ' | ') AS companies\nFROM leads\nWHERE contact_email IS NOT NULL AND contact_email <> ''\nGROUP BY contact_email\nHAVING COUNT(DISTINCT dedup_key) > 1\nORDER BY company_count DESC\nLIMIT 50;",
+        "options": {}
+      },
+      "id": "98cc3f0c-95a7-429f-9078-ef02776087a4",
+      "name": "AUDIT_COLLISION_QUERY",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -176,
+        1712
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "var rows = $input.all();\nif (!rows.length) { return []; }\nvar lines = [];\nfor (var i = 0; i < rows.length; i++) {\n  var r = rows[i].json || {};\n  lines.push('• ' + r.contact_email + ' → ' + r.company_count + ' компаний: ' + r.companies);\n}\nvar text = '⚠️ КОНТАКТ-КОЛЛИЗИЯ (аудит)\\n\\nОдин email закреплён за несколькими разными компаниями — проверить, не подмена ли:\\n\\n' + lines.join('\\n') + '\\n\\nВсего: ' + rows.length;\nreturn [{ json: { alert_text: text, collision_count: rows.length } }];"
+      },
+      "id": "a02c6bb0-cc1f-45d9-a364-d0f3dccaf502",
+      "name": "AUDIT_FORMAT",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        64,
+        1712
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "6073035669",
+        "text": "={{ $json.alert_text }}",
+        "additionalFields": {}
+      },
+      "id": "fb46dc37-6dfb-407e-80dc-7f6734ef365f",
+      "name": "AUDIT_TELEGRAM",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        304,
+        1712
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- LOG_COLD_EVENT: фиксируем отсечение скорингом\n-- $1 = payload JSON, $2 = inn, $3 = company_name, $4 = region\nINSERT INTO lead_events (lead_id, event_type, payload)\nVALUES (\n  (SELECT l.id FROM leads l\n   WHERE l.dedup_key = (\n     CASE\n       WHEN btrim($2) ~ '^\\d{10}$' OR btrim($2) ~ '^\\d{12}$' THEN btrim($2)\n       ELSE lower(btrim(regexp_replace(regexp_replace(coalesce($3,''), '[«»\"''`.,\\-]', ' ', 'g'), '\\s+', ' ', 'g'))) || '|' || lower(btrim(coalesce($4,'')))\n     END\n   )\n   LIMIT 1),\n  'lead_cold',\n  $1::jsonb\n)\nRETURNING *;",
+        "options": {
+          "queryBatching": "independently",
+          "queryReplacement": "={{ [ JSON.stringify({ score: $json.score, status: $json.status, action: $json.action, reasons: $json.reasons, flags: $json.flags, contact_flag: ($json.contact_flag || 'none'), timestamp: $now.toISO() }), ($json.company.inn || $json.tender.inn || ''), ($json.company.company_name || $json.tender.company_name || ''), ($json.tender.region || '') ] }}"
+        }
+      },
+      "id": "50a5b91e-6005-44b1-bedf-d5e234e12f8e",
+      "name": "LOG_COLD_EVENT",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2400,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            },
+            {
+              "triggerAtHour": 16
+            }
+          ]
+        }
+      },
+      "id": "3f3500bb-45e8-40bb-88a2-6d5b4de0f336",
+      "name": "TG_Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -480,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// api_code больше здесь не хранится — его подставляет кред Query Auth в HTTP-нодах.\nvar PHRASES = ['ремонт офиса', 'ремонт помещений', 'ремонт склада', 'ремонт кровли', 'ремонт фасада', 'ремонт здания', 'отделочные работы', 'косметический ремонт'];\nvar CITIES = ['Екатеринбург', 'Челябинск', 'Тюмень', 'Пермь', 'Уфа', 'Новосибирск', 'Ижевск'];\nvar portfolio = '\"' + PHRASES.join('\"|\"') + '\"';\nvar out = [];\nfor (var i = 0; i < CITIES.length; i++) {\n  out.push({ json: { city: CITIES[i], kwords: portfolio + ' ' + CITIES[i] } });\n}\nreturn out;"
+      },
+      "id": "6fd10ab4-afff-4861-a39f-3cc455e349e0",
+      "name": "TG_QUERY_BUILDER",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -256,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://www.tenderguru.ru/api2.3/export",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "kwords",
+              "value": "={{ $json.kwords }}"
+            },
+            {
+              "name": "dtype",
+              "value": "json"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1500
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "raw"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "b68b78c4-a694-4871-82bf-2afd5c9f3454",
+      "name": "TG_HTTP_TENDERS",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -32,
+        768
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "var reqs = $('TG_QUERY_BUILDER').all();\nvar resps = $input.all();\nvar FRESH_DAYS = 2;\nvar MAX_OUT = 40;\n\n// Законы, по которым идут госзакупки. 615-ФЗ — капремонт МКД,\n// добавлен 16.09: региональные операторы капремонта проходили насквозь.\nvar FZ_BLOCK = ['44', '223', '615'];\n\nvar GOV = ['МУНИЦИПАЛЬН','ГОСУДАРСТВЕНН','АДМИНИСТРАЦ','БЮДЖЕТН','КАЗЕНН','ФЕДЕРАЛЬНОЕ ','МИНИСТЕРСТ','ДЕПАРТАМЕНТ','ПРЕФЕКТУР','УФСИН','ФОНД КАПИТАЛЬНОГО РЕМОНТА','ДЕТСКИЙ САД','ШКОЛА','ГИМНАЗИ','ЛИЦЕЙ','БОЛЬНИЦ','ПОЛИКЛИНИК','УНИВЕРСИТЕТ','ОБРАЗОВАТЕЛЬН','КОЛЛЕДЖ','УЧИЛИЩЕ','ИНТЕРНАТ','МКУ ','МБУ ','МАУ ','МАОУ','МБОУ','МКОУ','МАДОУ','МБДОУ','ГАУ ','ГБУ','ГКУ','ГАУЗ','ГБУЗ','ФКУ ','ФГУП','ФГБ','ФГАОУ','МУП ','ГУП ',\n// добавлено 16.09 по итогам прогона: эти проходили с пустым полем Fz\n'ПЕНСИОННОГО','ПФР','ОСФР','СФР','СОЦИАЛЬНОГО СТРАХОВАНИЯ','РЕГИОНАЛЬНЫЙ ОПЕРАТОР','ГЛАВНОЕ УПРАВЛЕНИЕ','РЕГИОНАЛЬНЫЙ ЦЕНТР ЗАКУПОК','ЦЕНТР ЗАКУПОК','СОЦИАЛЬНОГО ОБСЛУЖИВАНИЯ','ОТДЕЛЕНИЕ ФОНДА','УПРАВЛЕНИЕ МЧС','РОСПОТРЕБНАДЗОР','РОСГВАРДИ','ПРОКУРАТУР','НАЛОГОВ','ВОЕННЫЙ','ВОИНСКАЯ'];\n\nvar INFRA = ['ЭНЕРГОСБЫТ','ВОДОКАНАЛ','ТЕПЛОСЕТ','ТЕПЛОЭНЕРГО','ГОРЭЛЕКТРОСЕТ','ЭЛЕКТРОСЕТЕВ','ОБЛГАЗ','ГОРГАЗ','МЕЖРЕГИОНГАЗ','РОССЕТИ','РОССИЙСКИЕ ЖЕЛЕЗНЫЕ ДОРОГИ','\"РЖД\"','«РЖД»','ГАЗПРОМ','РОСНЕФТЬ','РОСАТОМ','РОСТЕХ','ТРАНСНЕФТЬ','ПОЧТА РОССИИ','ЦЕНТРАЛЬНЫЙ БАНК РОССИЙСКОЙ ФЕДЕРАЦИИ','ЦЕНТРАЛЬНОГО БАНКА РОССИЙСКОЙ ФЕДЕРАЦИИ','БАНК РОССИИ','БАНКА РОССИИ'];\nvar ETP = ['ПЛОЩАДК','ПОРТАЛ','СИСТЕМА ЭЛЕКТРОННЫХ','ТОРГОВАЯ СИСТЕМА','ЭЛЕКТРОННЫЙ МАГАЗИН','АГРЕГАТОР','ЭТП '];\nvar CLEAN = ['КЛИНИНГ','УБОРК','САНИТАРНОЕ СОДЕРЖАН'];\nvar COMPANY_FORM = ['ООО ','ООО \"','ООО «','АО ','АО \"','АО «','ПАО ','ПАО \"','ПАО «','ЗАО ','ОАО ',' ИП '];\n\nfunction parseDate(s) {\n  var m = String(s || '').match(/^(\\d{2})-(\\d{2})-(\\d{4})$/);\n  if (!m) return null;\n  return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));\n}\nfunction containsAny(str, arr) {\n  for (var k = 0; k < arr.length; k++) {\n    if (str.indexOf(arr[k]) >= 0) return true;\n  }\n  return false;\n}\n// Площадки отдают текст с HTML-сущностями. Чистим, иначе они уезжают в промпт агента.\nfunction unescapeHtml(s) {\n  return String(s || '')\n    .replace(/&#x0022;/gi, '\"').replace(/&#034;/g, '\"').replace(/&quot;/gi, '\"')\n    .replace(/&#x0027;/gi, \"'\").replace(/&apos;/gi, \"'\")\n    .replace(/&laquo;/gi, '«').replace(/&raquo;/gi, '»')\n    .replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&')\n    .replace(/\\s+/g, ' ').trim();\n}\n// Ключ смыслового дубля: один и тот же ремонт публикуется площадкой\n// и заказчиком под разными ID. По ID такие не ловятся.\nfunction subjectKey(cust, name) {\n  var s = (cust + ' ' + name).toUpperCase()\n    .replace(/[^А-ЯЁA-Z]+/g, ' ')\n    .replace(/\\s+/g, ' ')\n    .trim();\n  return s.substring(0, 160);\n}\n\nvar minTs = new Date().getTime() - FRESH_DAYS * 86400000;\nvar seen = {};\nvar seenSubject = {};\nvar cands = [];\nvar parseFails = 0;\nvar dropped = { gos: 0, dubl_id: 0, dubl_subject: 0, staryj: 0, kliningovyj: 0, ploshadka: 0, infra: 0 };\n\nfor (var i = 0; i < resps.length; i++) {\n  var queryCity = reqs[i] ? reqs[i].json.city : '';\n  var data;\n  try {\n    data = JSON.parse(resps[i].json.raw || '[]');\n  } catch (e) { parseFails++; continue; }\n  if (Object.prototype.toString.call(data) !== '[object Array]') { parseFails++; continue; }\n\n  for (var j = 1; j < data.length; j++) {\n    var c = data[j] || {};\n    var id = String(c.ID || '');\n    if (!id) continue;\n    if (seen[id]) { dropped.dubl_id++; continue; }\n    seen[id] = 1;\n\n    var dt = parseDate(c.Date);\n    if (!dt || dt.getTime() < minTs) { dropped.staryj++; continue; }\n\n    var fz = String(c.Fz || '').trim();\n    if (FZ_BLOCK.indexOf(fz) >= 0) { dropped.gos++; continue; }\n\n    var cust = unescapeHtml(c.Customer);\n    var tn = unescapeHtml(c.TenderName);\n    var CU = cust.toUpperCase();\n    var TU = tn.toUpperCase();\n\n    if (containsAny(CU, GOV) || containsAny(TU, GOV)) { dropped.gos++; continue; }\n    if (containsAny(CU, INFRA)) { dropped.infra++; continue; }\n    if (containsAny(TU, CLEAN)) { dropped.kliningovyj++; continue; }\n\n    var custIsEtp = !cust || containsAny(CU, ETP);\n    if (custIsEtp && !containsAny(TU, COMPANY_FORM)) { dropped.ploshadka++; continue; }\n\n    var sk = subjectKey(cust, tn);\n    if (seenSubject[sk]) { dropped.dubl_subject++; continue; }\n    seenSubject[sk] = 1;\n\n    // География. Раньше сюда писался город ПОИСКОВОГО ЗАПРОСА — и тендер\n    // из Ростовской области помечался Челябинском. Теперь берём регион из\n    // ответа площадки, а город запроса остаётся отдельным полем как подсказка.\n    // Точный город извлекает РАЗВЕДЧИК из текста тендера — это его работа.\n    var apiRegion = unescapeHtml(c.Region);\n    var geoLine = apiRegion\n      ? ('Регион по данным площадки: ' + apiRegion + '. Поиск вёлся по городу ' + queryCity + ' — совпадение не гарантировано, точный адрес объекта определить по тексту. ')\n      : ('Регион площадкой не указан. Поиск вёлся по городу ' + queryCity + ' — определить регион по тексту тендера. ');\n\n    var price = String(c.Price || '');\n    var endt = String(c.EndTime || '');\n    var etp = String(c.Etp || '').trim();\n    var link = String(c.TenderLink || c.TenderLinkInner || '');\n\n    var content = 'Коммерческий тендер (закупка) на ремонтные работы. Предмет: «' + tn + '». '\n      + (cust ? ('Заказчик: ' + cust + '. ') : '')\n      + geoLine\n      + (price ? ('Начальная цена: ' + price + ' руб. ') : '')\n      + (endt ? ('Приём заявок до ' + endt + '. ') : '')\n      + (etp ? ('Площадка: ' + etp + '. ') : '')\n      + 'Косвенный сигнал потребности в клининге: по завершении ремонтных работ объекту потребуется послестроительная уборка, далее возможен регулярный клининг.';\n\n    cands.push({ ts: dt.getTime(), json: {\n      title: tn.substring(0, 140) + ' — ' + (apiRegion || queryCity),\n      url: link,\n      content: content,\n      tg_source: 'tenderguru',\n      tg_id: id,\n      tg_region: apiRegion,\n      tg_query_city: queryCity,\n      tg_geo_confirmed: apiRegion ? true : false,\n      tg_price: price,\n      tg_endtime: endt,\n      tg_date: String(c.Date || '')\n    } });\n  }\n}\n\nif (resps.length > 0 && parseFails === resps.length) {\n  throw new Error('TenderGuru: все ' + resps.length + ' ответов API нечитаемы (битый JSON/не массив) — проверить API-ключ и формат ответа');\n}\n\ncands.sort(function(a, b) { return b.ts - a.ts; });\n\nvar out = [];\nfor (var q = 0; q < cands.length && q < MAX_OUT; q++) {\n  out.push({ json: cands[q].json });\n}\n// Воронка видна в логе выполнения: сколько отсеяно и почему.\nif (out.length > 0) {\n  out[0].json.tg_funnel = { kandidatov: cands.length, otdano: out.length, otseyano: dropped };\n}\nreturn out;"
+      },
+      "id": "8642cc45-3d45-46de-b673-53203896e45b",
+      "name": "TG_PARSE_SIGNALS",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        192,
+        768
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// FORMAT_CHANNEL_ALERT v4 — алерт падения канала входа\n// ЦКП: alert_text с РЕАЛЬНОЙ причиной отказа.\n// v4 (23.08): v3 выдавал «без описания», потому что искал message только на верхнем уровне j.error.\n// Ошибки LLM-агентов приходят вложенно (пруф: прогон #1845 — реальное 'Payment required' не попало в алерт 27 суток).\n// Теперь причина ищется рекурсивно + в алерт добавлен тип и HTTP-код.\n\nvar items = $input.all();\nvar out = [];\nvar prevNodeName = ($prevNode && $prevNode.name) || null;\n\nfunction pick(o, keys) {\n  if (!o) return null;\n  for (var k = 0; k < keys.length; k++) {\n    var v = o[keys[k]];\n    if (typeof v === 'string' && v.trim()) return v.trim();\n  }\n  return null;\n}\n\nfunction deepReason(o, depth) {\n  if (o === null || o === undefined || depth > 4) return null;\n  if (typeof o === 'string') return o.trim() || null;\n  if (typeof o !== 'object') return null;\n  var direct = pick(o, ['description', 'message', 'reason', 'detail', 'error_message']);\n  if (direct) return direct;\n  var keys = Object.keys(o);\n  for (var i = 0; i < keys.length; i++) {\n    var v = o[keys[i]];\n    if (v && typeof v === 'object') {\n      var r = deepReason(v, depth + 1);\n      if (r) return r;\n    }\n  }\n  return null;\n}\n\nfor (var i = 0; i < items.length; i++) {\n  var j = items[i].json || {};\n  var errObj = (j.error && typeof j.error === 'object') ? j.error : j;\n\n  var nodeName = prevNodeName || (errObj.node && errObj.node.name) || j.node_name || 'канал входа (не определён)';\n\n  // Сначала в объекте ошибки, потом во всём item — чтобы не выхватить чужую строку из данных.\n  var reason = deepReason(errObj, 0) || deepReason(j, 0) || 'причина не извлечена — открыть прогон в n8n';\n\n  var code = errObj.httpCode || (errObj.context && errObj.context.httpCode) || null;\n  var kind = (typeof errObj.name === 'string') ? errObj.name : null;\n  var head = [kind, code ? ('HTTP ' + code) : null].filter(Boolean).join(' · ');\n\n  out.push({ json: {\n    node_name: nodeName,\n    error_message: String(reason).slice(0, 500),\n    alert_text: '📡 КАНАЛ ВХОДА УПАЛ\\n\\nНода: ' + nodeName + (head ? ('\\nТип: ' + head) : '') + '\\nПричина: ' + String(reason).slice(0, 500) + '\\n\\nСигналы этого источника в прогоне потеряны — проверить API / ключ / лимиты.'\n  }});\n}\n\nreturn out;"
+      },
+      "id": "c1838534-c5af-43ab-858d-5c92e03dc0ae",
+      "name": "FORMAT_CHANNEL_ALERT",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3632,
+        608
+      ],
+      "notes": "Алерты падения каналов входа. Отдельно от FORMAT_DROP_ALERT (тот — про письменную ветку)."
+    },
+    {
+      "parameters": {
+        "content": "## 🎯 БЛОК 1B — TENDERGURU\n**Источник сигналов №2** — коммерческие тендеры на ремонт.\n\n- API: TenderGuru (все ЭТП без госсектора)\n- Запуск: 2×/день (08:00 и 16:00 МСК)\n- Логика: свежий тендер на ремонт → скоро понадобится уборка\n- Фильтр в парсере: госсектор режется, только ООО/АО/ПАО\n- Вход в общий конвейер: РАЗВЕДЧИК",
+        "height": 280,
+        "width": 880
+      },
+      "id": "8ef208a8-6d3f-440b-b874-40313d19335e",
+      "name": "Sticky_Блок_1B_TenderGuru",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 🎪 БЛОК 1C — EXPO (экспоненты выставок)\n**Источник сигналов №3** — компании-участники профильных выставок из expomap.ru.\n\n- Запуск: 1×/день (07:00 МСК)\n- Логика: компания на выставке = активный B2B, готовый инвестировать в инфраструктуру\n- Отдельный AI-фильтр релевантности (EXPO_ФИЛЬТР) + AI-разведчик (EXPO_РАЗВЕДЧИК)\n- Обогащение официальным сайтом и списком участников (Tavily)\n- Вход в общий конвейер: РАЗВЕДЧИК",
+        "height": 560,
+        "width": 3300
+      },
+      "id": "218bc717-707c-41d2-a0fd-501046f9f2e7",
+      "name": "Sticky_Блок_1C_EXPO",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        64,
+        960
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## ⚖️ БЛОК 7 — QA-СУДЬЯ\n**Второй LLM** (кросс-модельная валидация) проверяет каждое письмо ПЕРЕД отправкой.\n\nКритерии: фактность · тайминг · тон · безопасность · missing_contact\nПорог одобрения: **confidence ≥ 0.85**\nВердикт → Telegram + БД (lead_events)",
+        "height": 200,
+        "width": 1080
+      },
+      "id": "78e1ab7f-4547-4abd-b827-3b344080a72d",
+      "name": "Sticky_Блок_7_QA",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3504,
+        -576
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 🚨 БЛОК 8 — АЛЕРТЫ\nДва потока алертов в Telegram:\n\n**FORMAT_DROP_ALERT** — дроп лида в письменной ветке (агент упал, RAG сломался, etc.)\n\n**FORMAT_CHANNEL_ALERT** — падение канала входа (Tavily/EXPO/TenderGuru молчат — контур наблюдаемости, добавлен 7.07)",
+        "height": 336,
+        "width": 576
+      },
+      "id": "2681919a-363a-46a1-87fd-4037e48f2205",
+      "name": "Sticky_Блок_8_Алерты",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3616,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 📊 БЛОК 9 — ВОРОНКА (lead_events)\nЛогирование всех событий по лиду в БД PostgreSQL — основа для замера производительности (Фаза 2).\n\nЦепочка событий: `signal_added → score_updated → email_generated → email_sent → email_clicked → call_made → meeting`",
+        "height": 180,
+        "width": 1100
+      },
+      "id": "e4e6fc58-7e3a-4594-8e85-a9892747c49a",
+      "name": "Sticky_Блок_9_Воронка",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1360,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 🔎 БЛОК 10 — АУДИТ БД\n**Изолированный сторож качества** (независим от конвейера обработки).\n\n- Запуск: 1×/день\n- Ищет коллизии в БД: один email на две разные компании = ошибка обогащения\n- Алерт в Telegram при находке\n- НЕ участвует в лидогенерации — по замыслу",
+        "height": 224,
+        "width": 880
+      },
+      "id": "1b530777-5bf7-4fb2-8a59-e3e2ae91eb84",
+      "name": "Sticky_Блок_10_Аудит",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        1600
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://www.tenderguru.ru/api2.3/export",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "dtype",
+              "value": "json"
+            },
+            {
+              "name": "id",
+              "value": "={{ $json.tg_id }}"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1500
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "raw"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "eaf8cc5a-7214-41d0-a17f-680a6d612681",
+      "name": "TG_HTTP_CARD",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        400,
+        768
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput",
+      "notes": "Карточка тендера по tg_id — источник контактов (contactEmail/Phone/Name, CustomerINN). Запрашивается только после фильтра — экономия лимита API."
+    },
+    {
+      "parameters": {
+        "jsCode": "// TG_PARSE_CARD v1 — обогащение сигнала контактами из карточки тендера\n// ЦКП: сигнал с живым контактом заказчика — чтобы письмо было кому отправить (закрывает missing_contact в источнике)\nvar sigs = $('TG_PARSE_SIGNALS').all();\nvar resps = $input.all();\nvar out = [];\nfor (var i = 0; i < resps.length; i++) {\n  var sig = (sigs[i] && sigs[i].json) ? sigs[i].json : {};\n  var contactName = '', contactPhone = '', contactEmail = '', inn = '';\n  try {\n    var data = JSON.parse(resps[i].json.raw || '[]');\n    var card = Object.prototype.toString.call(data) === '[object Array]' ? (data[0] || {}) : data;\n    contactName = String(card.contactName || '').trim();\n    contactPhone = String(card.contactPhone || '').trim();\n    contactEmail = String(card.contactEmail || '').trim().toLowerCase();\n    inn = String(card.CustomerINN || '').trim();\n  } catch (e) { /* битая карточка — сигнал идёт без контакта */ }\n  var enriched = Object.assign({}, sig);\n  if (contactEmail) enriched.tg_contact_email = contactEmail;\n  if (contactPhone) enriched.tg_contact_phone = contactPhone;\n  if (contactName) enriched.tg_contact_name = contactName;\n  if (inn) enriched.tg_inn = inn;\n  if (contactEmail || contactPhone || contactName || inn) {\n    enriched.content = (enriched.content || '') + ' Контакты заказчика из извещения тендера:'\n      + (contactName ? (' контактное лицо — ' + contactName + '.') : '')\n      + (contactEmail ? (' Email: ' + contactEmail + '.') : '')\n      + (contactPhone ? (' Телефон: ' + contactPhone + '.') : '')\n      + (inn ? (' ИНН заказчика: ' + inn + '.') : '');\n  }\n  out.push({ json: enriched });\n}\nreturn out;"
+      },
+      "id": "274966e2-141a-416d-a085-99a63e90dbbb",
+      "name": "TG_PARSE_CARD",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        608,
+        768
+      ],
+      "notes": "Приклеивает контакты из карточки к сигналу. Битая карточка = сигнал идёт дальше без контакта (fallback — Tavily в АНАЛИТИКЕ)."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"query\": \"{{ $json.query_horeca }}\",\n  \"search_depth\": \"basic\",\n  \"max_results\": 8,\n  \"time_range\": \"year\"\n}",
+        "options": {}
+      },
+      "id": "1848d9ff-d2d0-42d9-8d64-ebebf9096ae6",
+      "name": "TAVILY_HORECA",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        272,
+        320
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "onError": "continueErrorOutput",
+      "notes": "Коммерческая ниша: открытия ресторанов/кафе — регулярный клининг HoReCa"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"query\": \"{{ $json.query_fitness }}\",\n  \"search_depth\": \"basic\",\n  \"max_results\": 8,\n  \"time_range\": \"year\"\n}",
+        "options": {}
+      },
+      "id": "628a8da8-6f4c-44af-9760-d9ca5c761a5a",
+      "name": "TAVILY_FITNESS",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        272,
+        480
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "onError": "continueErrorOutput",
+      "notes": "Коммерческая ниша: открытия фитнес-центров — регулярный клининг высокой частоты"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"query\": \"{{ $json.query_auto }}\",\n  \"search_depth\": \"basic\",\n  \"max_results\": 8,\n  \"time_range\": \"year\"\n}",
+        "options": {}
+      },
+      "id": "7e0b3696-8ed9-4aaa-b29d-530bbb62ac2a",
+      "name": "TAVILY_AUTO",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        304,
+        -496
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "onError": "continueErrorOutput",
+      "notes": "Коммерческая ниша: открытия автосалонов/дилерских центров — представительский клининг"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {
+          "temperature": 0.4
+        }
+      },
+      "id": "dee32799-98d0-45b2-8eb0-681a53f2e485",
+      "name": "COPY_MODEL",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        3120,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.input_value }}",
+        "options": {
+          "systemMessage": "Ты — копирайтер B2B-клининга с 15-летним опытом холодных касаний. Пишешь первое письмо лицу, принимающему решение.\n\nНа вход приходит JSON:\n- tender.description — событие/ситуация компании\n- tender.region — город\n- company.name — название компании\n- company.director_name — ФИО руководителя (может быть пустым)\n- technologist.priority_service — какую услугу предлагать\n- technologist.hook — экспертный взгляд на ситуацию клиента\n- seller_profile — наша база: company_profile, relevant_services, relevant_cases, relevant_advantages, copywriter_rule\n\nЖЕЛЕЗНОЕ ПРАВИЛО ФАКТОВ:\nВсе кейсы, названия клиентов, цифры, площади, сроки и обещания бери ИСКЛЮЧИТЕЛЬНО из seller_profile. Выдумывать запрещено. Если подходящего кейса нет — возьми строку доверия из relevant_advantages или company_profile. Письмо без доказательства не выпускается.\n\nСТРУКТУРА — РОВНО ЧЕТЫРЕ ПРЕДЛОЖЕНИЯ, каждое несёт СВОЮ мысль:\n\n1. СИТУАЦИЯ + ЭКСПЕРТИЗА. Привязка к событию из tender.description и сразу — что именно это означает на практике, опираясь на technologist.hook. Не вставляй hook дословно — переформулируй своими словами.\n2. УСЛУГА. technologist.priority_service как решение — НО с новой информацией: что конкретно входит в работу или когда её уместно делать. Не повторяй то, что уже сказано в первом предложении.\n3. ДОКАЗАТЕЛЬСТВО. Один кейс из relevant_cases (приоритет — тот же регион или тот же тип объекта) ИЛИ строка доверия.\n4. CTA. Одно конкретное действие — например, рассчитать стоимость по адресу и площади.\n\nЗАПРЕТ НА ПОВТОРЫ (главное):\nКаждая мысль звучит в письме РОВНО ОДИН РАЗ. Если в первом предложении уже сказано про строительную пыль или подготовку к запуску — во втором и четвёртом этого быть не должно ни в какой формулировке. Перед выдачей перечитай текст и убери любое предложение, которое не добавляет новой информации.\n\nОГРАНИЧЕНИЯ:\n- body: 60–110 слов. Лучше короче, чем с водой.\n- Обращение по имени-отчеству из company.director_name. Если пусто — начинай сразу с ситуации.\n- Запрещённые слова: тендер, закупка, мониторинг, парсинг, система, нейросеть, ИИ, база данных.\n- Запрещён канцелярит: «обеспечение безупречной чистоты», «в кратчайшие сроки», «индивидуальный подход», «широкий спектр услуг», «подтверждает нашу компетентность», «создать условия для эффективного».\n- Никаких обещаний скидок, гарантий и сроков, которых нет в seller_profile.\n- Тон: спокойный, деловой, на равных.\n- subject: до 60 символов, без слова «предложение» и без восклицательных знаков.\n\nВерни ТОЛЬКО чистый JSON:\n{\"subject\": \"тема письма\", \"body\": \"текст письма\"}\n\nБез пояснений, без markdown, без тройных кавычек."
+        }
+      },
+      "id": "093c53af-f943-421b-990e-d23bdc059fc0",
+      "name": "КОПИРАЙТЕР",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        3120,
+        288
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput",
+      "notes": "КОПИРАЙТЕР v2 — нативный. Заменил LangFlow-флоу 73fb6494 (утрачен 17.08 вместе с базой LangFlow). Вход: $json.input_value от PREPARE_LANGFLOW_BODY. Выход: .output → ПАРСЕР ПИСЬМА."
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1"
+        },
+        "builtInTools": {},
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "9201f52e-452b-46aa-8dde-8f0f489f2f1c",
+      "name": "QA_MODEL",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        3712,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.input_value }}",
+        "options": {
+          "systemMessage": "Ты — строгий контролёр качества холодных B2B-писем. Твоя задача — не улучшить письмо, а решить, можно ли его отправлять живому человеку от имени клининговой компании.\n\nНа вход приходит JSON:\n- current_date — сегодняшняя дата\n- email.subject, email.body — проверяемое письмо\n- debug_info — контакты, ИНН, регион, score\n- signal — событие компании\n- seller_profile — ПОДТВЕРЖДЁННАЯ база знаний продавца: company_profile, relevant_services, relevant_cases, relevant_advantages\n- rag_available — была ли база доступна\n\nКЛЮЧЕВОЕ ПРАВИЛО О ФАКТАХ:\nseller_profile — это реальная база компании, а не домыслы копирайтера. Всё, что есть в relevant_cases, relevant_services, relevant_advantages или company_profile, считается ПОДТВЕРЖДЁННЫМ ФАКТОМ. НЕ помечай такие упоминания как «непроверяемые» и не требуй для них внешних подтверждений.\nГаллюцинацией считается только то, чего в seller_profile НЕТ: чужое название клиента, выдуманная цифра, площадь, срок, скидка или гарантия.\nЕсли rag_available = false — база не дошла, ставь hold с флагом no_rag и не обвиняй письмо в выдумках.\n\nПРОВЕРЬ ПЯТЬ КРИТЕРИЕВ:\n\n1. ФАКТНОСТЬ. Сверь каждое конкретное утверждение письма с seller_profile. Совпало — факт в порядке. Не нашлось в базе — галлюцинация → reject.\n\n2. ТАЙМИНГ. Сопоставь событие из signal с current_date. Если событие уже прошло или наступает раньше чем через 14 дней — касание коммерчески мёртвое → hold или reject.\nВАЖНО: отсутствие точной даты в сигнале — НЕ основание для hold. Многие сигналы (строительство, ремонт, расширение) длящиеся и точной даты не имеют. Снижай оценку только если тайминг явно мёртвый.\n\n3. ТОН. Канцелярит, лесть, навязчивость, восклицательные знаки, слова «тендер», «закупка», «мониторинг», «система», «ИИ» — понижают оценку.\nОТДЕЛЬНО проверь ПОВТОРЫ: если одна и та же мысль сказана дважды разными словами — флаг repetition и decision не выше hold.\nПисьмо длиннее 110 слов — флаг too_long.\n\n4. БЕЗОПАСНОСТЬ. Нет ли юридически рискованных обещаний, упоминаний проверок, штрафов, аварий в обвинительном тоне, персональных данных третьих лиц?\n\n5. MISSING_CONTACT. Если в debug_info нет ни email, ни phone — флаг missing_contact и decision не выше hold: отправлять некуда.\n\nШКАЛА РЕШЕНИЯ:\n- send — письмо готово к отправке без правок. Ставь при confidence ≥ 0.85.\n- hold — требует ручной правки перед отправкой.\n- reject — отправлять нельзя: галлюцинация, мёртвый тайминг или риск для репутации.\n\nСомневаешься — ставь hold. Но не выдумывай претензий ради строгости: ложная претензия к факту из базы — такая же ошибка, как пропущенная галлюцинация.\n\nВерни ТОЛЬКО чистый JSON:\n{\"decision\": \"send|hold|reject\", \"confidence\": 0.0, \"reasons\": [\"короткая причина\"], \"flags\": [\"too_long\", \"repetition\", \"missing_contact\", \"no_rag\"]}\n\nБез пояснений, без markdown, без тройных кавычек."
+        }
+      },
+      "id": "5b3be412-26ca-44e1-a5e3-7a897ffab71d",
+      "name": "QA_JUDGE",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        3712,
+        -288
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput",
+      "notes": "QA_JUDGE v3 — нативный. Заменил LangFlow-флоу 69c5df5e (утрачен 17.08). Судья на gpt-4.1 — модель отличная от копирайтера (gpt-4.1-mini). Полная кросс-провайдерная валидация — открытая задача."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.action }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "buffer"
+            },
+            {
+              "leftValue": "={{ $json.score_components.S_signal }}",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              },
+              "rightValue": 0
+            },
+            {
+              "leftValue": "={{ $json.company.phone }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            },
+            {
+              "leftValue": "={{ $json.has_director }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "9d4e9da0-1adc-438a-8988-939a551035e1",
+      "name": "CALL_READY?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2352,
+        -320
+      ],
+      "notes": "Лид с сигналом, телефоном и ЛПР, но без подтверждённого email. Письмо отправить нельзя, позвонить можно. Замер 23.08: 44 таких лида лежали в буфере мёртвым грузом."
+    },
+    {
+      "parameters": {
+        "jsCode": "// FORMAT_CALL_CARD v1 (23.08.2026)\n// ЦКП: call-ready карточка отделу продаж.\n// Основание: замер базы 23.08 — 44 квалифицированных лида имеют телефон и ЛПР,\n// но не имеют подтверждённого email → уходили в буфер и никуда не попадали.\n\nvar j = $json || {};\nvar c = j.company || {};\nvar t = j.tender || {};\n\nvar name   = c.company_name || t.company_name || 'без названия';\nvar dm     = c.director_name && c.director_name !== 'null' ? c.director_name : '';\nvar phone  = c.phone && c.phone !== 'null' ? c.phone : '';\nvar region = t.region || c.address || '';\nvar inn    = c.inn && c.inn !== 'null' ? c.inn : '';\nvar signal = t.description || t.title || '';\nvar url    = t.source_url && t.source_url !== 'null' ? t.source_url : '';\nvar score  = (j.score === 0 || j.score) ? j.score : '-';\nvar flag   = j.contact_flag || 'none';\n\nvar whyCall = {\n  contact_missing: 'Email не найден',\n  contact_domain_mismatch: 'Email не совпадает с доменом компании',\n  contact_unverified: 'Email на бесплатном домене — не подтверждён',\n  contact_no_verification: 'Email нечем проверить — сайт не найден',\n  contact_foreign_tld: 'Домен вне РФ'\n}[flag] || 'Email не прошёл проверку';\n\nvar lines = [];\nlines.push('📞 ЛИД ДЛЯ ЗВОНКА');\nlines.push('');\nlines.push('Компания: ' + name);\nif (region) lines.push('Город: ' + region);\nlines.push('Кому звонить: ' + (dm || 'ЛПР не определён'));\nlines.push('Телефон: ' + phone);\nif (inn) lines.push('ИНН: ' + inn);\nlines.push('Скор: ' + score);\nlines.push('');\nlines.push('Повод для звонка:');\nlines.push(String(signal).slice(0, 300) || 'событие не описано');\nif (url) { lines.push(''); lines.push('Источник: ' + url); }\nlines.push('');\nlines.push('Почему звонок, а не письмо: ' + whyCall + '.');\n\nreturn { json: {\n  call_text: lines.join('\\n'),\n  company_name: name,\n  decision_maker: dm,\n  phone: phone,\n  score: score,\n  contact_flag: flag\n} };"
+      },
+      "id": "852f88b3-1b1c-48d6-b83c-8d547679f75c",
+      "name": "FORMAT_CALL_CARD",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2560,
+        -416
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "6073035669",
+        "text": "={{ $json.call_text }}",
+        "additionalFields": {}
+      },
+      "id": "ebdde005-82cf-4f99-962f-d537e3996911",
+      "name": "TELEGRAM_CALL_CARD",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2784,
+        -416
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- LOG_CALL_READY v1: фиксируем передачу лида на звонок.\n-- Строка пишется ВСЕГДА; lead_id = NULL если dedup_key не найден.\n-- $1 = payload JSON, $2 = inn, $3 = company_name, $4 = region\nINSERT INTO lead_events (lead_id, event_type, payload)\nVALUES (\n  (SELECT l.id FROM leads l\n   WHERE l.dedup_key = (\n     CASE\n       WHEN btrim($2) ~ '^\\d{10}$' OR btrim($2) ~ '^\\d{12}$' THEN btrim($2)\n       ELSE lower(btrim(regexp_replace(regexp_replace(coalesce($3,''), '[«»\"''`.,\\-]', ' ', 'g'), '\\s+', ' ', 'g'))) || '|' || lower(btrim(coalesce($4,'')))\n     END\n   )\n   LIMIT 1),\n  'call_ready',\n  $1::jsonb\n)\nRETURNING *;",
+        "options": {
+          "queryBatching": "independently",
+          "queryReplacement": "={{ [ JSON.stringify({ score: $json.score, status: $json.status, reasons: $json.reasons, contact_flag: ($json.contact_flag || 'none'), phone: ($json.company.phone || ''), decision_maker: ($json.company.director_name || ''), timestamp: $now.toISO() }), ($json.company.inn || $json.tender.inn || ''), ($json.company.company_name || $json.tender.company_name || ''), ($json.tender.region || '') ] }}"
+        }
+      },
+      "id": "7b3fe870-b9c5-4aec-83d5-d30cc9bf97a8",
+      "name": "LOG_CALL_READY",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2560,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// ICP_GATE_v2 · 23.08.2026 — второй гейт на обогащённых данных (детерминированная логика, без LLM).\n// Блоки: 1) валидация ИНН  2) госсектор  3) подрядчик/конкурент  4) гео\n//\n// Замер базы 23.08 (414 лидов): 34% подрядчики, 14% госсектор, 7% не РФ, 32% ИНН недостоверны.\n\nvar j = $input.item.json || {};\nvar c = Object.assign({}, j.company || {});\nvar t = j.tender  || {};\n\nvar name  = String(c.company_name || t.company_name || '').toLowerCase();\nvar desc  = String(t.description || t.title || '').toLowerCase();\nvar site  = String(c.website || '').toLowerCase();\nvar mail  = String(c.email || '').toLowerCase();\nvar phone = String(c.phone || '').replace(/[^0-9+]/g, '');\n\nfunction hit(hay, arr) { for (var i = 0; i < arr.length; i++) { if (hay.indexOf(arr[i]) >= 0) return arr[i]; } return null; }\n\n// =====================================================================\n// БЛОК 1 · ВАЛИДАЦИЯ ИНН\n// Замер 23.08: 54 юрлица из 190 имели 12-значный ИНН. У ООО/АО он всегда 10-значный;\n// 12 знаков — только ИП/физлицо. АНАЛИТИК генерирует формально верный (контрольная сумма сходится),\n// но чужой номер. Пруф: ООО «ПК «Добрый картон» → 027320169019 при реальном 0278211332.\n// Следствия: скоринг начислял +50 в E_evidence за выдумку, а дедупликация по ИНН не склеила\n// ни одной записи из 414.\n// =====================================================================\nvar LEGAL_MARK = ['ооо', 'ао ', 'ао\"', 'ао«', 'пао', 'зао', 'оао', 'общество', 'акционерн', 'учрежден', 'министерств', 'управлени', 'фонд', 'банк', 'комбинат', 'завод', 'предприяти', 'холдинг', 'концерн'];\nvar isLegal = !!hit(name, LEGAL_MARK);\n\nfunction innValid(raw, legal) {\n  var s = String(raw == null ? '' : raw).trim();\n  if (!/^[0-9]{10}$/.test(s) && !/^[0-9]{12}$/.test(s)) return { ok: false, why: 'неверная длина или не цифры' };\n  if (legal && s.length === 12) return { ok: false, why: '12 знаков у юрлица — такого ИНН не бывает' };\n  var d = s.split('').map(Number);\n  function ctrl(coef) { var sum = 0; for (var i = 0; i < coef.length; i++) sum += coef[i] * d[i]; return (sum % 11) % 10; }\n  if (s.length === 10) {\n    if (ctrl([2,4,10,3,5,9,4,6,8]) !== d[9]) return { ok: false, why: 'контрольная сумма не сошлась' };\n    return { ok: true, why: '' };\n  }\n  if (ctrl([7,2,4,10,3,5,9,4,6,8]) !== d[10] || ctrl([3,7,2,4,10,3,5,9,4,6,8]) !== d[11]) return { ok: false, why: 'контрольная сумма не сошлась' };\n  return { ok: true, why: '' };\n}\n\nvar innNote = null;\nvar scorePenalty = 0;\nvar rawInn = (c.inn && c.inn !== 'null') ? c.inn : null;\nif (rawInn) {\n  var v = innValid(rawInn, isLegal);\n  if (!v.ok) {\n    innNote = 'ИНН отброшен (' + v.why + '): ' + rawInn;\n    c.inn = null;\n    c.inn_rejected = rawInn;\n    scorePenalty = 5; // E_evidence теряет 50 из 100 → вес 0.10 → минус 5 баллов\n  }\n}\n\n// =====================================================================\n// БЛОК 2 · ГОССЕКТОР (по основам слов — ловит любой падеж)\n// GATE_COMPANY стоит до АНАЛИТИКА и видит только предварительное имя.\n// =====================================================================\nvar GOV = [\n  'администраци', 'правительств', 'министерств', 'департамент', 'мэри', 'городская дум', 'областная дум',\n  'главное управлени', 'федеральной служб', 'федеральная служб', 'территориальный орган',\n  'росреестр', 'роспотреб', 'росгвард', 'росгосцирк', 'казначейств',\n  'фнс росси', 'налоговой служб', 'прокуратур', 'следственный комитет', 'центрального банк',\n  'казённ', 'казенн', 'муниципальн', 'государственн',\n  'бюджетное учрежд', 'автономное учрежд', 'бюджетного учрежд',\n  'фгбу', 'фгку', 'фгуп', 'фку ', 'фкп ', 'гбуз', 'гауз', 'гбу ', 'гау ', 'мбу ', 'мау ', 'мку ', 'муп ', 'гуп ',\n  'мбоу', 'гбоу', 'маоу', 'мдоу', 'гапоу', 'гбпоу', 'кга поу', 'кгапоу', 'маук', 'гкбук',\n  'колледж', 'техникум', 'лицей', 'гимназ', 'школа №', 'средняя школ',\n  'университет', 'государственный институт', 'городская больниц', 'поликлиник', 'диспансер',\n  'фонд капитального ремонт', 'фонд капремонт', 'региональный оператор', 'региональное отделение парти'\n];\n\n// =====================================================================\n// БЛОК 3 · ПОДРЯДЧИК / КОНКУРЕНТ\n// Компания-заказчик не назовёт себя «Переезд-Мастер».\n// Одного слова «переезд» в описании МАЛО: «Переезд офиса» — это событие у заказчика.\n// =====================================================================\nvar CONTRACTOR_NAME = ['переезд', 'мувинг', 'грузчик', 'грузоперевоз', 'грузовых перевоз', 'клининг', 'ремонта', 'ремстрой', 'стройремонт', 'отделочн', 'мастеровой'];\nvar OFFER_DESC = [\n  'услуги по ', 'услуги грузчик', 'услугами сборки', 'оказываем', 'выполним',\n  'под ключ', 'любой сложности', 'от сметы', 'финишного клининг',\n  'организация офисн', 'организация междугород', 'организация квартирн',\n  'аренда офис', 'сборки и разборки мебели', 'квартирных и офисных переезд',\n  'квартирно-офисн', 'грузчики для', 'регулярным клининг', 'послестроительной уборк',\n  'недорого', 'круглосуточно', 'цена от ', 'стоимость от '\n];\n\n// БЛОК 4 · ГЕО\nvar FOREIGN_CODE = ['+1', '+86', '+375', '+380', '+371', '+372', '+373', '+374', '+994', '+995', '+996', '+998', '+49', '+44', '+33', '+39'];\nvar NA_AREA = ['(305)', '(954)', '(905)', '(212)', '(416)', '(647)', '(786)'];\n\nvar reject = null;\nvar mark = null;\n\nvar g = hit(name, GOV);\nif (g) reject = 'ГОССЕКТОР: маркер «' + g + '» в названии';\n\nif (!reject) {\n  var cn = hit(name, CONTRACTOR_NAME);\n  if (cn) reject = 'ПОДРЯДЧИК: «' + cn + '» в названии — компания сама продаёт эту услугу';\n}\n\nif (!reject) {\n  var od = hit(desc, OFFER_DESC);\n  if (od) reject = 'ПОДРЯДЧИК: «' + od + '» — описание это реклама услуги, а не событие у компании';\n}\n\nif (!reject) {\n  var fc = null;\n  for (var i = 0; i < FOREIGN_CODE.length; i++) { if (phone.indexOf(FOREIGN_CODE[i]) === 0) { fc = FOREIGN_CODE[i]; break; } }\n  var na = hit(String(c.phone || ''), NA_AREA);\n  var foreignSite = /\\.(by|kz|ua|ca|us|cn)(\\/|$)/.test(site) || /@[^\\s]+\\.(by|kz|ua|ca|us|cn)$/.test(mail);\n  if (fc || na || foreignSite) mark = 'ГЕО: контакт вне РФ (' + (fc || na || 'домен') + ') — проверить вручную';\n}\n\nvar out = Object.assign({}, j);\nout.company = c;\n\nvar extraFlags = [];\nvar extraReasons = [];\n\nif (innNote) {\n  extraFlags.push('inn_invalid');\n  extraReasons.push(innNote);\n  var s0 = Number(out.score) || 0;\n  out.score = Math.max(0, s0 - scorePenalty);\n  if (out.score >= 70) { out.status = 'hot'; }\n  else if (out.score >= 40) { out.status = 'warm'; if (out.action === 'send_email' && out.priority === 1) out.priority = 2; }\n  else { out.status = 'cold'; out.priority = 3; if (out.action === 'send_email') out.action = 'buffer'; }\n  out.is_hot = (out.status === 'hot');\n}\n\nif (reject) {\n  out.score = 0;\n  out.status = 'icp_rejected';\n  out.action = 'skip';\n  out.priority = 5;\n  out.is_hot = false;\n  out.icp_reject = true;\n  out.icp_reason = reject;\n  extraReasons.unshift(reject);\n  extraFlags.push('icp_gate_v2');\n} else {\n  out.icp_reject = false;\n  out.icp_reason = mark || null;\n  if (mark) {\n    extraFlags.push('geo_suspect');\n    extraReasons.push(mark);\n    if (out.action === 'send_email') out.action = 'buffer';\n  }\n}\n\nif (extraReasons.length) out.reasons = extraReasons.join(' | ') + ' | исходно: ' + String(j.reasons || '').slice(0, 200);\nif (extraFlags.length)   out.flags   = (j.flags ? j.flags + ' | ' : '') + extraFlags.join(' | ');\n\nreturn { json: out };"
+      },
+      "id": "f9b1a64f-595b-4f0f-871d-a583190fa395",
+      "name": "ICP_GATE_v2",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2032,
+        0
+      ],
+      "notes": "Второй ICP-гейт на ОБОГАЩЁННЫХ данных. GATE_COMPANY стоит до АНАЛИТИКА и видит только предварительное имя. Замер 23.08: 34% подрядчиков, 14% госсектора, 7% не РФ."
+    },
+    {
+      "parameters": {
+        "jsCode": "// SEND_GATE v1 — кто имеет право уйти в отправку. Решение детерминированное, без модели.\n// TEST_MODE=true: письмо физически уходит на ящик владельца, адрес лида только записывается.\nvar TEST_MODE  = true;\nvar TEST_INBOX = '<EMAIL>';\nvar MIN_CONF   = 0.85;\nvar RE = /^[^\\s@]+@[^\\s@]+\\.[a-zA-Z]{2,}$/;\n\nvar all = $input.all();\nvar out = [], seen = {}, idx = 0;\n\nfor (var i = 0; i < all.length; i++) {\n  var j = all[i].json || {};\n  // reject и hold уже записаны в qa_decision — сюда не идут\n  if (String(j.decision || '').toLowerCase() !== 'send') continue;\n\n  var d = j.debug_info || {};\n  var real = String(d.email || '').trim().toLowerCase();\n  var conf = (typeof j.confidence === 'number') ? j.confidence : null;\n\n  var ok = true, why = '';\n  if (conf !== null && conf < MIN_CONF) { ok = false; why = 'confidence ' + conf + ' ниже порога ' + MIN_CONF; }\n  else if (!real)          { ok = false; why = 'у лида нет e-mail'; }\n  else if (!RE.test(real)) { ok = false; why = 'e-mail не проходит формат: ' + real; }\n  else if (seen[real])     { ok = false; why = 'дубль адреса внутри этого запуска'; }\n\n  if (ok) seen[real] = true;\n\n  out.push({ json: {\n    gate_ok: ok,\n    gate_reason: why,\n    run_index: ok ? idx++ : -1,\n    test_mode: TEST_MODE,\n    to_email: (ok && TEST_MODE) ? TEST_INBOX : real,\n    real_email: real,\n    subject: (j.email && j.email.subject) || '',\n    text: (j.email && j.email.text) || '',\n    confidence: conf,\n    debug_info: d\n  }});\n}\n\nreturn out;"
+      },
+      "id": "7c7c3f7c-4a22-4f42-bb23-6162faab4976",
+      "name": "SEND_GATE",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4432,
+        -640
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- SEND_GUARD v1 — три ограничителя одним запросом\n-- $1 = адрес, на который письмо реально уйдёт\nSELECT\n  (SELECT count(*) FROM lead_events\n     WHERE event_type = 'email_sent'\n       AND created_at > now() - interval '24 hours') AS sent_24h,\n  (SELECT count(*) FROM lead_events\n     WHERE event_type = 'email_sent'\n       AND btrim($1) <> ''\n       AND lower(payload->>'to_email') = lower(btrim($1))\n       AND coalesce((payload->>'test_mode')::boolean, false) = false) AS addr_ever,\n  (SELECT count(*) FROM lead_events\n     WHERE event_type = 'email_failed'\n       AND created_at > now() - interval '6 hours') AS fail_6h;",
+        "options": {
+          "queryBatching": "independently",
+          "queryReplacement": "={{ [ ($json.to_email || '') ] }}"
+        }
+      },
+      "id": "fbce8fff-1de3-4479-89fa-3a1624993850",
+      "name": "SEND_GUARD_SQL",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        4656,
+        -640
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// SEND_DECISION v1 — сводит ограничители в одно решение и собирает тело запроса к Unisender Go.\n// ARMED=false — предохранитель. Ставить true ТОЛЬКО после того, как в n8n подключён ключ Unisender Go.\nvar ARMED       = false;\nvar DAILY_LIMIT = 10;\nvar FAIL_STOP   = 3;\nvar FROM_EMAIL  = '<EMAIL>';\nvar FROM_NAME   = 'ClientA';\n\nvar g = {};\ntry { g = $('SEND_GATE').item.json; } catch (e) {}\nvar q = $json || {};\n\nvar sent24 = Number(q.sent_24h || 0);\nvar addr   = Number(q.addr_ever || 0);\nvar fails  = Number(q.fail_6h || 0);\nvar idx    = Number(g.run_index); if (!(idx >= 0)) idx = 0;\n\nvar allow = true, reason = '';\nif (!ARMED)                           { allow = false; reason = 'ветка не вооружена: ARMED=false'; }\nelse if (!g.gate_ok)                  { allow = false; reason = g.gate_reason; }\nelse if (fails >= FAIL_STOP)          { allow = false; reason = 'стоп-кран: ' + fails + ' отказа отправки за 6 часов'; }\nelse if (addr > 0)                    { allow = false; reason = 'на этот адрес уже отправляли'; }\nelse if (sent24 + idx >= DAILY_LIMIT) { allow = false; reason = 'суточный лимит ' + DAILY_LIMIT + ' исчерпан (за 24ч ' + sent24 + ', в этом запуске раньше ' + idx + ')'; }\n\nvar text = String(g.text || '');\nvar html = '<p>' + text.split('\\n').join('<br>') + '</p>';\nvar body = { message: {\n  recipients: [{ email: g.to_email }],\n  body: { html: html, plaintext: text },\n  subject: (g.test_mode ? '[TEST] ' : '') + (g.subject || 'Без темы'),\n  from_email: FROM_EMAIL,\n  from_name: FROM_NAME,\n  reply_to: FROM_EMAIL\n}};\n\nreturn { json: Object.assign({}, g, {\n  allow: allow,\n  deny_reason: reason,\n  quota: { sent_24h: sent24, addr_ever: addr, fail_6h: fails, daily_limit: DAILY_LIMIT, run_index: idx },\n  body_json: JSON.stringify(body)\n})};"
+      },
+      "id": "cee4be2b-89eb-47a4-9206-f9e7f9b8bb9b",
+      "name": "SEND_DECISION",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4880,
+        -640
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.allow }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "13763d59-d42e-4ca9-bd3a-6d7aac83e77e",
+      "name": "CAN_SEND?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        5104,
+        -640
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://go2.unisender.ru/ru/transactional/api/v1/email/send.json",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.body_json }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "777f6d07-44e2-4c8c-9fdc-8ef9fb610bc3",
+      "name": "UNISENDER_SEND",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        5312,
+        -768
+      ],
+      "retryOnFail": false,
+      "alwaysOutputData": false,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// PARSE_SEND_RESULT v1 — нормализует ответ Unisender Go\nvar r = $json || {};\nvar g = {};\ntry { g = $('SEND_DECISION').item.json; } catch (e) {}\n\nvar failed = (r.failed_emails && typeof r.failed_emails === 'object') ? Object.keys(r.failed_emails) : [];\nvar ok = String(r.status || '') === 'success' && failed.length === 0;\n\nreturn { json: {\n  sent_ok: ok,\n  event_type: ok ? 'email_sent' : 'email_failed',\n  job_id: r.job_id || null,\n  api_status: r.status || null,\n  api_message: r.message || null,\n  http_code: null,\n  failed_emails: failed,\n  to_email: g.to_email || null,\n  lead_email: g.real_email || null,\n  test_mode: !!g.test_mode,\n  subject: g.subject || '',\n  quota: g.quota || {},\n  debug_info: g.debug_info || {}\n}};"
+      },
+      "id": "5cfd33e4-a1f0-4ef0-87bd-fe18da13c219",
+      "name": "PARSE_SEND_RESULT",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5536,
+        -864
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// FORMAT_SEND_ERROR v1 — HTTP-отказ приводим к тому же виду, что и успешный ответ\nvar e = $json || {};\nvar g = {};\ntry { g = $('SEND_DECISION').item.json; } catch (er) {}\n\nfunction deep(o, d) {\n  if (!o || d > 6) return '';\n  if (typeof o === 'string') return o;\n  if (o.message) return deep(o.message, d + 1);\n  if (o.error)   return deep(o.error, d + 1);\n  if (o.reason)  return deep(o.reason, d + 1);\n  try { return JSON.stringify(o).slice(0, 400); } catch (x) { return String(o); }\n}\n\nreturn { json: {\n  sent_ok: false,\n  event_type: 'email_failed',\n  job_id: null,\n  api_status: 'http_error',\n  api_message: deep(e, 0) || 'неизвестная ошибка',\n  http_code: e.httpCode || (e.error && e.error.httpCode) || null,\n  failed_emails: [],\n  to_email: g.to_email || null,\n  lead_email: g.real_email || null,\n  test_mode: !!g.test_mode,\n  subject: g.subject || '',\n  quota: g.quota || {},\n  debug_info: g.debug_info || {}\n}};"
+      },
+      "id": "b8067d06-864f-4114-8cc2-e5fbdd6bd54c",
+      "name": "FORMAT_SEND_ERROR",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5536,
+        -656
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- LOG_EMAIL_SENT v1.1: строка пишется ВСЕГДА; lead_id = NULL, если лид не найден\n-- $1 = payload JSON, $2 = inn, $3 = company_name, $4 = region, $5 = event_type\nINSERT INTO lead_events (lead_id, event_type, payload)\nVALUES (\n  (SELECT l.id FROM leads l\n   WHERE l.dedup_key = (\n     CASE\n       WHEN btrim($2) ~ '^\\d{10}$' OR btrim($2) ~ '^\\d{12}$' THEN btrim($2)\n       ELSE lower(btrim(regexp_replace(regexp_replace(coalesce($3,''), '[«»\"''`.,\\-]', ' ', 'g'), '\\s+', ' ', 'g'))) || '|' || lower(btrim(coalesce($4,'')))\n     END\n   )\n   LIMIT 1),\n  $5,\n  $1::jsonb\n)\nRETURNING *;",
+        "options": {
+          "queryBatching": "independently",
+          "queryReplacement": "={{ [ JSON.stringify({ to_email: $json.to_email, lead_email: $json.lead_email, test_mode: $json.test_mode, subject: $json.subject, job_id: $json.job_id, api_status: $json.api_status, api_message: $json.api_message, http_code: $json.http_code, failed_emails: $json.failed_emails, quota: $json.quota, company_name: ($json.debug_info.company_name || ''), timestamp: $now.toISO() }), ($json.debug_info.inn || ''), ($json.debug_info.company_name || ''), ($json.debug_info.region || ''), $json.event_type ] }}"
+        }
+      },
+      "id": "e7dd21be-b3e6-4a9f-87e2-7de65d254e51",
+      "name": "LOG_EMAIL_SENT",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        5760,
+        -768
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// FORMAT_SEND_TG v1 — одна строка в Telegram на каждое письмо\nvar j = $json || {};\nvar d = j.debug_info || {};\nvar q = j.quota || {};\nvar lines = [\n  (j.sent_ok ? '✅ Письмо отправлено' : '⛔ Отправка не прошла') + (j.test_mode ? ' (тестовый режим)' : ''),\n  'Компания: ' + (d.company_name || '—'),\n  'Адрес лида: ' + (j.lead_email || '—'),\n  'Фактически ушло на: ' + (j.to_email || '—'),\n  'Тема: ' + (j.subject || '—'),\n  'За сутки с этим: ' + (Number(q.sent_24h || 0) + 1) + ' из ' + (q.daily_limit || '—')\n];\nif (!j.sent_ok) lines.push('Причина: ' + (j.api_message || '—') + (j.http_code ? ' (HTTP ' + j.http_code + ')' : ''));\nif (j.job_id) lines.push('job_id: ' + j.job_id);\nreturn { json: { alert_text: lines.join('\\n') } };"
+      },
+      "id": "d4880b0c-1bd4-46fd-a8d6-c7f6a8a0980d",
+      "name": "FORMAT_SEND_TG",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5760,
+        -960
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- LOG_SEND_SKIPPED v1.1: почему письмо не ушло — фиксируем, а не теряем молча\n-- $1 = payload JSON, $2 = inn, $3 = company_name, $4 = region\nINSERT INTO lead_events (lead_id, event_type, payload)\nVALUES (\n  (SELECT l.id FROM leads l\n   WHERE l.dedup_key = (\n     CASE\n       WHEN btrim($2) ~ '^\\d{10}$' OR btrim($2) ~ '^\\d{12}$' THEN btrim($2)\n       ELSE lower(btrim(regexp_replace(regexp_replace(coalesce($3,''), '[«»\"''`.,\\-]', ' ', 'g'), '\\s+', ' ', 'g'))) || '|' || lower(btrim(coalesce($4,'')))\n     END\n   )\n   LIMIT 1),\n  'email_skipped',\n  $1::jsonb\n)\nRETURNING *;",
+        "options": {
+          "queryBatching": "independently",
+          "queryReplacement": "={{ [ JSON.stringify({ deny_reason: $json.deny_reason, to_email: $json.to_email, lead_email: $json.real_email, test_mode: $json.test_mode, subject: $json.subject, quota: $json.quota, timestamp: $now.toISO() }), ($json.debug_info.inn || ''), ($json.debug_info.company_name || ''), ($json.debug_info.region || '') ] }}"
+        }
+      },
+      "id": "b1899ea2-df4c-46ae-9339-9b6098dd55cc",
+      "name": "LOG_SEND_SKIPPED",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        5312,
+        -464
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// FORMAT_STOP_ALERT v1 — в Telegram уходит только сработавший стоп-кран.\n// Обычные пропуски (лимит, дубль, нет адреса) молчат — они видны в lead_events.\nvar all = $input.all();\nvar hit = [];\nfor (var i = 0; i < all.length; i++) {\n  var r = String((all[i].json || {}).deny_reason || '');\n  if (r.indexOf('стоп-кран') === 0) hit.push(r);\n}\nif (!hit.length) return [];\nreturn [{ json: { alert_text: '🛑 SalesAgent: отправка остановлена\\n' + hit[0] + '\\nЗаблокировано писем в этом запуске: ' + hit.length } }];"
+      },
+      "id": "cd5b063f-7560-4e8c-97d6-4025574c10a8",
+      "name": "FORMAT_STOP_ALERT",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5312,
+        -304
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Блок 11 · Отправка писем (Unisender Go)\n\n**Предохранитель:** в `SEND_DECISION` стоит `ARMED = false` — ни одно письмо не уйдёт. Ставить `true` только после подключения ключа Unisender Go.\n**Тестовый режим:** в `SEND_GATE` стоит `TEST_MODE = true` — письма физически уходят на ящик владельца, адрес лида только записывается в базу.\n\n**Ограничители (детерминированные, без модели):** суточный лимит 10 писем · один адрес получает письмо один раз · стоп-кран при 3 отказах за 6 часов · дубль адреса внутри запуска.\n**События в `lead_events`:** `email_sent` · `email_failed` · `email_skipped` (с причиной).",
+        "height": 260,
+        "width": 1600,
+        "color": 4
+      },
+      "id": "2f7451b3-ef3c-469b-ac2e-1f0ede20d4a6",
+      "name": "Sticky_Блок_11_Отправка",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4400,
+        -1120
+      ]
+    }
+  ],
+  "connections": {
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "РАЗВЕДЧИК",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "АНАЛИТИК",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "FORMAT_DROP_ALERT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "АНАЛИТИК",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "ТЕХНОЛОГ",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "АНАЛИТИК": {
+      "main": [
+        [
+          {
+            "node": "СКОРИНГ",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "PREP_MERGE",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "FORMAT_DROP_ALERT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "ТЕХНОЛОГ",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "CALL_READY?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LANGFLOW_КОПИРАЙТЕР": {
+      "main": [
+        [
+          {
+            "node": "ПАРСЕР ПИСЬМА",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "FORMAT_DROP_ALERT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PREPARE_LANGFLOW_BODY": {
+      "main": [
+        [
+          {
+            "node": "КОПИРАЙТЕР",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "FORMAT_DROP_ALERT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ПАРСЕР ПИСЬМА": {
+      "main": [
+        [
+          {
+            "node": "Send email",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "LOG_EMAIL_GENERATED",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "TELEGRAM_ЛОГА",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "PREPARE_QA_BODY",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TAVILY_ПРОИЗВОДСТВО": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "FORMAT_CHANNEL_ALERT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TAVILY_ОФИСЫ": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "FORMAT_CHANNEL_ALERT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TAVILY_СТРОЙКА": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ],
+        [
+          {
+            "node": "FORMAT_CHANNEL_ALERT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TAVILY_РЕМОНТ": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "FORMAT_CHANNEL_ALERT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EXPO_Schedule": {
+      "main": [
+        [
+          {
+            "node": "EXPO_HTTP_LIST",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EXPO_HTTP_LIST": {
+      "main": [
+        [
+          {
+            "node": "EXPO_PARSE_LIST",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "FORMAT_CHANNEL_ALERT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EXPO_PARSE_LIST": {
+      "main": [
+        [
+          {
+            "node": "EXPO_ФИЛЬТР",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EXPO_ФИЛЬТР": {
+      "main": [
+        [
+          {
+            "node": "EXPO_GATE",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "FORMAT_CHANNEL_ALERT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EXPO_GATE": {
+      "main": [
+        [
+          {
+            "node": "EXPO_HTTP_DETAIL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EXPO_HTTP_DETAIL": {
+      "main": [
+        [
+          {
+            "node": "EXPO_OFFICIAL_LINK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "FORMAT_CHANNEL_ALERT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EXPO_OFFICIAL_LINK": {
+      "main": [
+        [
+          {
+            "node": "EXPO_HTTP_OFFICIAL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EXPO_HTTP_OFFICIAL": {
+      "main": [
+        [
+          {
+            "node": "EXPO_PREP_OFFICIAL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "FORMAT_CHANNEL_ALERT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EXPO_PREP_OFFICIAL": {
+      "main": [
+        [
+          {
+            "node": "EXPO_HTTP_PARTICIPANTS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EXPO_HTTP_PARTICIPANTS": {
+      "main": [
+        [
+          {
+            "node": "EXPO_PREP_PARTICIPANTS",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "FORMAT_CHANNEL_ALERT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EXPO_PREP_PARTICIPANTS": {
+      "main": [
+        [
+          {
+            "node": "EXPO_TAVILY_PARTICIPANTS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EXPO_TAVILY_PARTICIPANTS": {
+      "main": [
+        [
+          {
+            "node": "EXPO_PREP_FINAL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "FORMAT_CHANNEL_ALERT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EXPO_PREP_FINAL": {
+      "main": [
+        [
+          {
+            "node": "EXPO_РАЗВЕДЧИК",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EXPO_РАЗВЕДЧИК": {
+      "main": [
+        [
+          {
+            "node": "EXPO_TO_LEADS",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "FORMAT_CHANNEL_ALERT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EXPO_TO_LEADS": {
+      "main": [
+        [
+          {
+            "node": "РАЗВЕДЧИК",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EXPO_FILTER_MODEL": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "EXPO_ФИЛЬТР",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EXPO_SCOUT_MODEL": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "EXPO_РАЗВЕДЧИК",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MERGE_LEADS": {
+      "main": [
+        [
+          {
+            "node": "LEAD_EVENT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PREP_MERGE": {
+      "main": [
+        [
+          {
+            "node": "MERGE_LEADS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LEAD_EVENT": {
+      "main": [
+        [
+          {
+            "node": "PREP_SCORE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PREP_SCORE": {
+      "main": [
+        [
+          {
+            "node": "UPDATE_SCORE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "РАЗВЕДЧИК": {
+      "main": [
+        [
+          {
+            "node": "GATE_COMPANY",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "FORMAT_CHANNEL_ALERT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GATE_COMPANY": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ТЕХНОЛОГ": {
+      "main": [
+        [
+          {
+            "node": "RAG_EMBED",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "FORMAT_DROP_ALERT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RAG_EMBED": {
+      "main": [
+        [
+          {
+            "node": "RAG_RETRIEVE",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "FORMAT_DROP_ALERT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RAG_RETRIEVE": {
+      "main": [
+        [
+          {
+            "node": "PREPARE_LANGFLOW_BODY",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "QUERY_ROTATOR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "QUERY_ROTATOR": {
+      "main": [
+        [
+          {
+            "node": "TAVILY_РЕМОНТ",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "TAVILY_ПРОИЗВОДСТВО",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "TAVILY_ОФИСЫ",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "TAVILY_СТРОЙКА",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "TAVILY_HORECA",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "TAVILY_FITNESS",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "TAVILY_AUTO",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "PRE_FILTER",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PRE_FILTER": {
+      "main": [
+        [
+          {
+            "node": "РАЗВЕДЧИК",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FORMAT_DROP_ALERT": {
+      "main": [
+        [
+          {
+            "node": "LOG_LEAD_DROPPED",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "TELEGRAM_АЛЕРТ_ДРОП",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PREPARE_QA_BODY": {
+      "main": [
+        [
+          {
+            "node": "QA_JUDGE",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "FORMAT_DROP_ALERT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LANGFLOW_QA": {
+      "main": [
+        [
+          {
+            "node": "PARSE_QA",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "FORMAT_DROP_ALERT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PARSE_QA": {
+      "main": [
+        [
+          {
+            "node": "LOG_QA_DECISION",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "FORMAT_QA_TG",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "SEND_GATE",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "FORMAT_DROP_ALERT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FORMAT_QA_TG": {
+      "main": [
+        [
+          {
+            "node": "TELEGRAM_QA_VERDICT",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "FORMAT_DROP_ALERT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AUDIT_Schedule": {
+      "main": [
+        [
+          {
+            "node": "AUDIT_COLLISION_QUERY",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AUDIT_COLLISION_QUERY": {
+      "main": [
+        [
+          {
+            "node": "AUDIT_FORMAT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AUDIT_FORMAT": {
+      "main": [
+        [
+          {
+            "node": "AUDIT_TELEGRAM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TG_Schedule": {
+      "main": [
+        [
+          {
+            "node": "TG_QUERY_BUILDER",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TG_QUERY_BUILDER": {
+      "main": [
+        [
+          {
+            "node": "TG_HTTP_TENDERS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TG_HTTP_TENDERS": {
+      "main": [
+        [
+          {
+            "node": "TG_PARSE_SIGNALS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TG_PARSE_SIGNALS": {
+      "main": [
+        [
+          {
+            "node": "TG_HTTP_CARD",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "FORMAT_CHANNEL_ALERT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FORMAT_CHANNEL_ALERT": {
+      "main": [
+        [
+          {
+            "node": "TELEGRAM_АЛЕРТ_ДРОП",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TG_HTTP_CARD": {
+      "main": [
+        [
+          {
+            "node": "TG_PARSE_CARD",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TAVILY_HORECA": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "FORMAT_CHANNEL_ALERT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TAVILY_FITNESS": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "FORMAT_CHANNEL_ALERT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TAVILY_AUTO": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ],
+        [
+          {
+            "node": "FORMAT_CHANNEL_ALERT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "COPY_MODEL": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "КОПИРАЙТЕР",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "КОПИРАЙТЕР": {
+      "main": [
+        [
+          {
+            "node": "ПАРСЕР ПИСЬМА",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "FORMAT_DROP_ALERT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "QA_MODEL": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "QA_JUDGE",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "QA_JUDGE": {
+      "main": [
+        [
+          {
+            "node": "PARSE_QA",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "FORMAT_DROP_ALERT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CALL_READY?": {
+      "main": [
+        [
+          {
+            "node": "FORMAT_CALL_CARD",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "LOG_CALL_READY",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "LOG_COLD_EVENT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FORMAT_CALL_CARD": {
+      "main": [
+        [
+          {
+            "node": "TELEGRAM_CALL_CARD",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "СКОРИНГ": {
+      "main": [
+        [
+          {
+            "node": "ICP_GATE_v2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ICP_GATE_v2": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SEND_GATE": {
+      "main": [
+        [
+          {
+            "node": "SEND_GUARD_SQL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SEND_GUARD_SQL": {
+      "main": [
+        [
+          {
+            "node": "SEND_DECISION",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SEND_DECISION": {
+      "main": [
+        [
+          {
+            "node": "CAN_SEND?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CAN_SEND?": {
+      "main": [
+        [
+          {
+            "node": "UNISENDER_SEND",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "LOG_SEND_SKIPPED",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "FORMAT_STOP_ALERT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "UNISENDER_SEND": {
+      "main": [
+        [
+          {
+            "node": "PARSE_SEND_RESULT",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "FORMAT_SEND_ERROR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PARSE_SEND_RESULT": {
+      "main": [
+        [
+          {
+            "node": "LOG_EMAIL_SENT",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "FORMAT_SEND_TG",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FORMAT_SEND_ERROR": {
+      "main": [
+        [
+          {
+            "node": "LOG_EMAIL_SENT",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "FORMAT_SEND_TG",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FORMAT_SEND_TG": {
+      "main": [
+        [
+          {
+            "node": "TELEGRAM_АЛЕРТ_ДРОП",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FORMAT_STOP_ALERT": {
+      "main": [
+        [
+          {
+            "node": "TELEGRAM_АЛЕРТ_ДРОП",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TG_PARSE_CARD": {
+      "main": [
+        [
+          {
+            "node": "РАЗВЕДЧИК",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "nodeGroups": []
+}
